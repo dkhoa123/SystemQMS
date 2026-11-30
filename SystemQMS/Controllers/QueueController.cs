@@ -54,7 +54,7 @@ namespace SystemQMS.Controllers
         {
             try
             {
-                return Ok(_queueSvc.getStatesCounter(counterId));
+                return Ok(_queueSvc.GetStatesCounter(counterId));
             }
             catch (KeyNotFoundException ex)
             {

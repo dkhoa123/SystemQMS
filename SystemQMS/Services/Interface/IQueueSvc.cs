@@ -7,7 +7,7 @@ namespace SystemQMS.Services.Interface
     public interface IQueueSvc
     {
 
-        public CounterStateResponse getStatesCounter(int counterId);
+        public CounterStateResponse GetStatesCounter(int counterId);
 
         public PageResultDto<QueueTicketDto> GetCounterTickets(FilterQueueDto filter);
 

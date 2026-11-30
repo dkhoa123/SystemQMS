@@ -184,7 +184,10 @@ namespace SystemQMS.Services
 
         public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice)
         {
-            var query = _context.Devices.AsQueryable();
+            var query = _context.Devices
+                .Include(d => d.Services)
+                .Include(d => d.Counters)
+                .AsQueryable();
 
             // Lọc keyword
             if (!string.IsNullOrEmpty(filterDevice.keyword))
@@ -237,8 +240,8 @@ namespace SystemQMS.Services
                 volume = d.Volume,
                 showQueue = d.Show,
                 kioskTemplateId = d.TemplateId,
-                serviceIds = d.Services.Select(s => s.ServiceId).ToList(),
-                counterIds = d.Counters.Select(c => c.CounterId).ToList(),
+                serviceIds = d.Services.Select(s => s.ServiceName).ToList(),
+                counterIds = d.Counters.Select(c => c.CounterName).ToList(),
                 description = d.Description
             }).ToList();
 

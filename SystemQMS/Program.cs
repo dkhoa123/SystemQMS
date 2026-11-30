@@ -55,6 +55,8 @@ builder.Services.AddScoped<IUserSvc, UserSvc>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IEmailSvc, EmailSvc>();
 
+builder.Services.AddScoped<IReviewSvc, ReviewSvc>();
+
 // Job nền: tự nhận chuyển quầy quá hạn + mở lại quầy qua ngày mới
 builder.Services.AddHostedService<OprBackgroundSvc>();
 builder.Services.AddScoped<IDashboardSvc, DashboardSvc>();

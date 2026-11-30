@@ -306,13 +306,18 @@ namespace SystemQMS.Models
                 .HasOne(uc => uc.EvaluationTemplate)
                 .WithMany()
                 .HasForeignKey(uc => uc.ActiveEvaluationTemplateId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Ticket>()
                 .HasOne(t => t.Counter)
                 .WithMany()
                 .HasForeignKey(t => t.CounterId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<Ticket>()
+                .HasOne(t => t.Service)
+                .WithMany()
+                .HasForeignKey(t => t.ServiceId)
+                .OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<News>(entity =>
             {
                 entity.HasOne(n => n.Unit)

@@ -3,6 +3,7 @@ namespace SystemQMS.ViewModels.CountersDto
     public class TicketOperationResponseDto
     {
         public string sttId { get; set; } = string.Empty;
+        public string ticketNumber { get; set; } = string.Empty;
         public int serviceId { get; set; }
         public string serviceName { get; set; } = string.Empty;
         public int counterId { get; set; }

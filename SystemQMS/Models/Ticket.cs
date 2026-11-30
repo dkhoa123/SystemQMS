@@ -6,26 +6,28 @@ namespace SystemQMS.Models
     public class Ticket
     {
         [Key]
-        public int id { get; set; }
+        public int Id { get; set; }
 
         [MaxLength(50)]
-        public string ticketNumber { get; set; } = string.Empty;
+        public string TicketNumber { get; set; } = string.Empty;
 
         [MaxLength(50)]
-        public string status { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
 
-        public int serviceId { get; set; }
+        public int ServiceId { get; set; }
 
         public int? CounterId { get; set; }
 
-        public DateTime createdAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public DateTime? usedAt { get; set; }
+        public DateTime? UsedAt { get; set; }
 
         [MaxLength(100)]
-        public string? handledBy { get; set; }
+        public string? HandledBy { get; set; }
 
         [ForeignKey("CounterId")]
         public virtual Counter? Counter { get; set; }
+        [ForeignKey("ServiceId")]
+        public virtual Service? Service { get; set; }
     }
 }

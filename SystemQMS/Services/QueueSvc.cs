@@ -42,7 +42,7 @@ namespace SystemQMS.Services
             return counter;
         }
 
-        public CounterStateResponse getStatesCounter(int counterId)
+        public CounterStateResponse GetStatesCounter(int counterId)
         {
             var counter = _context.Counters.AsNoTracking()
                    .FirstOrDefault(c => c.Id == counterId);
@@ -281,17 +281,17 @@ namespace SystemQMS.Services
         public List<HistoryItemResponse> GetCounterHistory(int counterId)
         {
             var targetStatuses = new[] { "DONE", "TRANSFERRED", "ABSENT" };
-            var sticker = _context.Tickets
+            var sticker = _context.Ticket
         .AsNoTracking()
         .Where(s => s.CounterId == counterId)
-        .OrderByDescending(s => s.UseTime)
+        .OrderByDescending(s => s.UsedAt)
         .Select(s => new HistoryItemResponse
         {
-            id = s.SttId,
+            id = s.Id.ToString(),
             number = s.TicketNumber,
             serviceName = s.Service != null ? s.Service.ServiceName : null,
-            staffName = s.Users != null ? s.Users.Username : null,
-            result = s.Counter.Status
+            staffName = s.HandledBy,
+            result = s.Status
         })
         .ToList();
             return sticker;
@@ -313,7 +313,9 @@ namespace SystemQMS.Services
                 throw new InvalidOperationException("Số này không ở trạng thái chờ");
 
             ticket.CounterId = counterId;
+            ticket.Status = StickerStatus.Processing;
             ticket.Stage = StageProcessing;
+
             _context.SaveChanges();
 
             return ToDto(ticket);
@@ -332,6 +334,7 @@ namespace SystemQMS.Services
             foreach (var t in tickets)
             {
                 t.CounterId = counterId;
+                t.Status = StickerStatus.Processing;
                 t.Stage = StageProcessing;
             }
 

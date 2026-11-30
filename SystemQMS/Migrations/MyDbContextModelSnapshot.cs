@@ -806,41 +806,43 @@ namespace SystemQMS.Migrations
 
             modelBuilder.Entity("SystemQMS.Models.Ticket", b =>
                 {
-                    b.Property<int>("id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("id"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int?>("CounterId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("createdAt")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("handledBy")
+                    b.Property<string>("HandledBy")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("serviceId")
+                    b.Property<int>("ServiceId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("status")
+                    b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("ticketNumber")
+                    b.Property<string>("TicketNumber")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<DateTime?>("usedAt")
+                    b.Property<DateTime?>("UsedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("id");
+                    b.HasKey("Id");
 
                     b.HasIndex("CounterId");
+
+                    b.HasIndex("ServiceId");
 
                     b.ToTable("Ticket");
                 });
@@ -1415,9 +1417,17 @@ namespace SystemQMS.Migrations
                     b.HasOne("SystemQMS.Models.Counter", "Counter")
                         .WithMany()
                         .HasForeignKey("CounterId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("SystemQMS.Models.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Counter");
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("SystemQMS.Models.Tickets", b =>
@@ -1460,7 +1470,7 @@ namespace SystemQMS.Migrations
                     b.HasOne("SystemQMS.Models.EvaluationTemplate", "EvaluationTemplate")
                         .WithMany()
                         .HasForeignKey("ActiveEvaluationTemplateId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("SystemQMS.Models.Unit", "Unit")
                         .WithOne("UnitConfig")

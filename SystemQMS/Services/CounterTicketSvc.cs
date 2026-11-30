@@ -128,10 +128,17 @@ namespace SystemQMS.Services
             if (ticket.Stage == StickerStage.TransferPending)
                 return (false, "Vé đang trong tiến trình chờ chuyển quầy (TransferPending), không thể hoàn thành!", null);
 
+            if (ticket.Status != StickerStatus.Processing)
+                return (false, "Chỉ có thể hoàn thành vé đang được xử lý.", null);
+
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
+
             ticket.Status = StickerStatus.Completed;
-            ticket.Stage = StickerStage.Completed;
+            ticket.Stage = "ACCEPTED";
             ticket.UserId = userId;
             ticket.UseTime = DateTimeOffset.UtcNow;
+            _context.Ticket.Add(CreateHistoryRecord(ticket, "DONE", user.Username ?? user.Name));
 
             var hasOtherProcessing = await _context.Tickets.AnyAsync(s => s.CounterId == counterId && s.Status == StickerStatus.Processing && s.SttId != sttId);
             var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
@@ -156,10 +163,17 @@ namespace SystemQMS.Services
             if (ticket.Stage == StickerStage.TransferPending)
                 return (false, "Vé đang chờ quầy khác phản hồi chuyển giao, không thể đánh dấu vắng mặt!", null);
 
+            if (ticket.Status != StickerStatus.Processing)
+                return (false, "Chỉ có thể bỏ qua vé đang được xử lý.", null);
+
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
+
             ticket.Status = StickerStatus.Absent;
-            ticket.Stage = StickerStage.Absent;
+            ticket.Stage = "ASSIGNED";
             ticket.UserId = userId;
             ticket.UseTime = DateTimeOffset.UtcNow;
+            _context.Ticket.Add(CreateHistoryRecord(ticket, "ABSENT", user.Username ?? user.Name));
 
             var hasOtherProcessing = await _context.Tickets.AnyAsync(s => s.CounterId == counterId && s.Status == StickerStatus.Processing && s.SttId != sttId);
             var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
@@ -170,6 +184,20 @@ namespace SystemQMS.Services
 
             await _context.SaveChangesAsync();
             return (true, $"Đã ghi nhận khách vắng mặt cho phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
+        }
+
+        private static Ticket CreateHistoryRecord(Tickets ticket, string result, string? staffName)
+        {
+            return new Ticket
+            {
+                TicketNumber = ticket.TicketNumber,
+                ServiceId = ticket.ServiceId,
+                CounterId = ticket.CounterId,
+                Status = result,
+                HandledBy = staffName,
+                CreatedAt = ticket.UseTime.UtcDateTime,
+                UsedAt = ticket.UseTime.UtcDateTime
+            };
         }
 
 
@@ -226,6 +254,7 @@ namespace SystemQMS.Services
             return new TicketOperationResponseDto
             {
                 sttId = ticket.SttId,
+                ticketNumber = ticket.TicketNumber,
                 serviceId = ticket.ServiceId,
                 counterId = ticket.CounterId,
                 counterName = counterName ?? string.Empty,
