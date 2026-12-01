@@ -1145,6 +1145,8 @@ namespace SystemQMS.Migrations
 
                     b.HasIndex("ActiveReviewTemplateId");
 
+
+
                     b.HasIndex("UnitId")
                         .IsUnique();
 

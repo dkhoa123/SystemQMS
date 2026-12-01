@@ -1,9 +1,14 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+<<<<<<< HEAD
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.Review;
 using SystemQMS.ViewModels.ReviewDto;
+=======
+using SystemQMS.Services.Interface;
+using SystemQMS.ViewModels.Review;
+>>>>>>> 535b2316e27fc7c1349ca3908843b73a6d89b07f
 
 namespace SystemQMS.Controllers
 {
@@ -23,6 +28,7 @@ namespace SystemQMS.Controllers
             var result = _reviewSvc.GetReviews(filter);
             return Ok(result);
         }
+<<<<<<< HEAD
 
         [HttpGet]
         public async Task<ActionResult<ReviewTemplatePagedResult>> GetAll(
@@ -202,5 +208,7 @@ namespace SystemQMS.Controllers
 
             return int.TryParse(unitIdClaim, out unitId);
         }
+=======
+>>>>>>> 535b2316e27fc7c1349ca3908843b73a6d89b07f
     }
 }

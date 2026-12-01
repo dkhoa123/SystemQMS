@@ -3,7 +3,6 @@ using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.PageResultDto;
 using SystemQMS.ViewModels.Review;
-using SystemQMS.ViewModels.ReviewDto;
 
 namespace SystemQMS.Services
 {
@@ -522,5 +521,7 @@ namespace SystemQMS.Services
                 }
             }
         }
+=======
+>>>>>>> 535b2316e27fc7c1349ca3908843b73a6d89b07f
     }
 }
