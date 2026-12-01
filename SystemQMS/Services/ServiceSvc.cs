@@ -103,7 +103,7 @@ namespace SystemQMS.Services
 
                 // Danh sách quầy thuộc dịch vụ
                 counterIds = s.Counters
-                    .Select(c => c.CounterId.ToString())
+                    .Select(c => c.CounterName)
                     .ToList(),
 
                 // Lịch hoạt động theo thứ
