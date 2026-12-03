@@ -20,28 +20,6 @@ namespace SystemQMS.Controllers
             _sticker = sticker;
         }
 
-        [HttpPost]
-        public IActionResult AddNew([FromBody] Tickets sticker)
-        {
-            if (sticker == null)
-                return BadRequest("Dữ liệu phiếu không hợp lệ");
-            var result = _sticker.AddNew(sticker);
-            return Ok(result);
-        }
-
-        [HttpGet("export")]
-        
-        public IActionResult Export()
-        {
-            var file = _sticker.ExportExcel();
-
-            return File(
-                file,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "DanhSachSticker.xlsx"
-            );
-        }
-
         [HttpGet("statistics")]
         public IActionResult GetStatistics()
         {
@@ -52,13 +30,7 @@ namespace SystemQMS.Controllers
         [HttpGet("tickets")]
         public IActionResult GetTickets([FromQuery] FilterTicketDto filter)
         {
-            Console.WriteLine("========== GET TICKETS API ==========");
-            Console.WriteLine($"Page: {filter.page}");
-            Console.WriteLine($"PageSize: {filter.pageSize}");
-
             var tickets = _sticker.GetTickets(filter);
-
-            Console.WriteLine("========== GET TICKETS SUCCESS ==========");
 
             return Ok(tickets);
         }

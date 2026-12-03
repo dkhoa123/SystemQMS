@@ -8,13 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="ViewModels\UserDto\**" />
     <Compile Remove="wwwroot\logos\**" />
-    <Content Remove="ViewModels\UserDto\**" />
     <Content Remove="wwwroot\logos\**" />
-    <EmbeddedResource Remove="ViewModels\UserDto\**" />
     <EmbeddedResource Remove="wwwroot\logos\**" />
-    <None Remove="ViewModels\UserDto\**" />
     <Compile Remove="wwwroot\logos\**" />
     <Content Remove="wwwroot\logos\**" />
     <EmbeddedResource Remove="wwwroot\logos\**" />

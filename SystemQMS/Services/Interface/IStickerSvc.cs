@@ -6,9 +6,6 @@ namespace SystemQMS.Services.Interface
 {
     public interface IStickerSvc
     {
-        public string AddNew(Tickets sticker);
-        byte[] ExportExcel();
-
         public TicketStatisticsDto GetStatistics();
         public PageResultDto<GetTicketDto> GetTickets(FilterTicketDto filter);
         Task<List<TicketRuleDto>> GetRulesAsync(

@@ -15,46 +15,12 @@ namespace SystemQMS.Controllers
             _queueSvc = queueSvc;
         }
 
-        //[HttpPost("pause")]
-        //public async Task<ActionResult<CounterStateResponse>> Pause(int counterId, CancellationToken ct)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _queueSvc.PauseAcceptingAsync(counterId, ct));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //    catch (ArgumentException ex)
-        //    {
-        //        return BadRequest(new { message = ex.Message });
-        //    }
-        //}
-
-        //[HttpPost("resume")]
-        //public async Task<ActionResult<CounterStateResponse>> Resume(int counterId, CancellationToken ct)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _queueSvc.ResumeAcceptingAsync(counterId, ct));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //    catch (ArgumentException ex)
-        //    {
-        //        return BadRequest(new { message = ex.Message });
-        //    }
-        //}
-
         [HttpGet("tickets")]
-        public IActionResult GetTickets(int counterId)
+        public IActionResult GetTickets(int counterId, int unitId)
         {
             try
             {
-                return Ok(_queueSvc.GetStatesCounter(counterId));
+                return Ok(_queueSvc.GetStatesCounter(counterId, unitId));
             }
             catch (KeyNotFoundException ex)
             {
@@ -63,11 +29,11 @@ namespace SystemQMS.Controllers
         }
 
         [HttpGet("tickets/filter")]
-        public IActionResult GetFilteredTickets(int counterId, [FromQuery] FilterQueueDto filter)
+        public IActionResult GetFilteredTickets(int counterId, int unitId, [FromQuery] FilterQueueDto filter)
         {
             try
             {
-                return Ok(_queueSvc.GetCounterTickets(filter));
+                return Ok(_queueSvc.GetCounterTickets(filter, unitId, counterId));
             }
             catch (KeyNotFoundException ex)
             {
@@ -89,17 +55,17 @@ namespace SystemQMS.Controllers
         }
 
         [HttpPost("call")]
-        public IActionResult Call(int counterId, [FromBody] CallRequest req)
+        public IActionResult Call(int counterId, int unitId, [FromBody] CallRequest req)
         {
             try
             {
                 // Frontend gửi sttId thì gọi đúng số đó
                 if (!string.IsNullOrWhiteSpace(req.SttId))
-                    return Ok(_queueSvc.CallTicket(counterId, req.SttId));
+                    return Ok(_queueSvc.CallTicket(counterId, req.SttId, unitId));
 
                 // Không có sttId thì gọi N số kế tiếp (tối đa 6)
                 var count = Math.Clamp(req.Count, 1, 6);
-                return Ok(_queueSvc.CallNext(counterId, count));
+                return Ok(_queueSvc.CallNext(counterId, count, unitId));
             }
             catch (KeyNotFoundException ex)
             {
@@ -110,40 +76,5 @@ namespace SystemQMS.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
-
-
-        //[HttpPost("/api/counters/{counterId}/toggle-receiving")]
-        //public async Task<ActionResult<CounterStateResponse>> ToggleReceiving(int counterId, CancellationToken ct)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _queueSvc.ToggleReceivingAsync(counterId, ct));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //    catch (ArgumentException ex)
-        //    {
-        //        return BadRequest(new { message = ex.Message });
-        //    }
-        //}
-
-        //[HttpPost("/api/stickers/{sttId}/priority")]
-        //public async Task<ActionResult<QueueTicketDto>> SetPriority(string sttId, CancellationToken ct)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _queueSvc.SetPriorityAsync(sttId, ct));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //    catch (ArgumentException ex)
-        //    {
-        //        return BadRequest(new { message = ex.Message });
-        //    }
-        //}
     }
 }
