@@ -4,6 +4,7 @@ using System.Data;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.TicketRuleDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -18,23 +19,10 @@ namespace SystemQMS.Controllers
             _number = number;
         }
 
-        //private int? GetUnitId()
-        //{
-        //    var claim =
-        //        User.FindFirst("unitId") ??
-        //        User.FindFirst("UnitId");
-
-        //    return int.TryParse(claim?.Value, out var unitId)
-        //        ? unitId
-        //        : null;
-        //}
-
         [HttpGet("ticket-rules/get")]
         public async Task<IActionResult> GetRules()
         {
-            var unitId = 1;
-
-            if (unitId == null)
+            if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             var result = await _number.GetRulesAsync(unitId);
@@ -46,9 +34,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> UpdateRules(
             [FromBody] UpdateTicketRulesRequestDto request)
         {
-            var unitId = 1;
-
-            if (unitId == null)
+            if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             try

@@ -8,6 +8,7 @@ using System.IO;
 using ClosedXML.Excel;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.TicketDto;
+using SystemQMS.Extensions;
 namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
@@ -24,14 +25,18 @@ namespace SystemQMS.Controllers
         [HttpGet("statistics")]
         public IActionResult GetStatistics()
         {
-            var statistics = _sticker.GetStatistics();
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+            var statistics = _sticker.GetStatistics(unitId);
             return Ok(statistics);
         }
 
         [HttpGet("tickets")]
         public IActionResult GetTickets([FromQuery] FilterTicketDto filter)
         {
-            var tickets = _sticker.GetTickets(filter);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+            var tickets = _sticker.GetTickets(filter, unitId);
 
             return Ok(tickets);
         }
@@ -39,9 +44,7 @@ namespace SystemQMS.Controllers
         [HttpGet("rules")]
         public async Task<IActionResult> GetRules()
         {
-            var unitId = 1;
-
-            if (unitId == null)
+            if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized();
 
             try
@@ -69,9 +72,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> UpdateRange(
     [FromBody] UpdateTicketRangeDto dto)
         {
-            var unitId = 1;
-
-            if (unitId == null)
+            if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized();
 
             try
@@ -116,10 +117,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> IssueTicket(
     [FromBody] IssueTicketRequest request)
         {
-            var unitId = 1;
-            var userId = 1;
-
-            if (unitId == null || userId == null)
+            if (!User.TryGetUnitId(out var unitId) || !User.TryGetUserId(out var userId))
                 return Unauthorized();
 
             try

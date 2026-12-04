@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.QueueDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -17,8 +18,11 @@ namespace SystemQMS.Controllers
         }
 
         [HttpGet("tickets")]
-        public IActionResult GetTickets(int counterId, int unitId)
+        public IActionResult GetTickets(int counterId)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
                 return Ok(_queueSvc.GetStatesCounter(counterId, unitId));
@@ -30,8 +34,11 @@ namespace SystemQMS.Controllers
         }
 
         [HttpGet("tickets/filter")]
-        public IActionResult GetFilteredTickets(int counterId, int unitId, [FromQuery] FilterQueueDto filter)
+        public IActionResult GetFilteredTickets(int counterId, [FromQuery] FilterQueueDto filter)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
                 return Ok(_queueSvc.GetCounterTickets(filter, unitId, counterId));
@@ -45,9 +52,12 @@ namespace SystemQMS.Controllers
         [HttpGet("history")]
         public IActionResult GetHistory(int counterId)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                return Ok(_queueSvc.GetCounterHistory(counterId));
+                return Ok(_queueSvc.GetCounterHistory(counterId, unitId));
             }
             catch (KeyNotFoundException ex)
             {
@@ -56,8 +66,11 @@ namespace SystemQMS.Controllers
         }
 
         [HttpPost("call")]
-        public IActionResult Call(int counterId, int unitId, [FromBody] CallRequest req)
+        public IActionResult Call(int counterId, [FromBody] CallRequest req)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
                 // Frontend gửi sttId thì gọi đúng số đó

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.CountersDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -19,7 +20,10 @@ namespace SystemQMS.Controllers
         [HttpPost("session")]
         public async Task<IActionResult> OpenSession(int id, [FromBody] OpenSessionRequestDto dto)
         {
-            var result = await _sessionSvc.OpenSessionAsync(id, dto);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _sessionSvc.OpenSessionAsync(id, dto, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
             return Ok(result.Data);
         }
@@ -27,7 +31,10 @@ namespace SystemQMS.Controllers
         [HttpGet("session")]
         public async Task<IActionResult> GetSession(int id)
         {
-            var result = await _sessionSvc.GetCurrentSessionAsync(id);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _sessionSvc.GetCurrentSessionAsync(id, unitId);
             if (result == null) return NotFound(new { message = $"Không tìm thấy quầy có ID = {id}" });
             return Ok(result);
         }
@@ -35,7 +42,10 @@ namespace SystemQMS.Controllers
         [HttpPost("session/close")]
         public async Task<IActionResult> CloseSession(int id, [FromQuery] int userId)
         {
-            var result = await _sessionSvc.CloseSessionAsync(id, userId);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _sessionSvc.CloseSessionAsync(id, userId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
             return Ok(new { message = result.Message });
         }
@@ -43,7 +53,10 @@ namespace SystemQMS.Controllers
         [HttpPost("close")]
         public async Task<IActionResult> CloseCounter(int id)
         {
-            var result = await _sessionSvc.CloseCounterAsync(id);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _sessionSvc.CloseCounterAsync(id, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
             return Ok(new { message = result.Message });
         }
@@ -51,7 +64,10 @@ namespace SystemQMS.Controllers
         [HttpPost("open")]
         public async Task<IActionResult> OpenCounter(int id)
         {
-            var result = await _sessionSvc.OpenCounterAsync(id);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _sessionSvc.OpenCounterAsync(id, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
             return Ok(new { message = result.Message });
         }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.UserDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -16,79 +17,27 @@ namespace SystemQMS.Controllers
         {
             _userSvc = userSvc;
         }
-
-        [HttpGet("/get/{id}")]
-        public IActionResult GetUser(int id)
-        {
-            try
-            {
-                var user = _userSvc.GetUser(id);
-                return Ok(user);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
-        }
-
-        [HttpPut("/update/{id}")]
-        public IActionResult UpdateUser(int id, [FromBody] Users user)
-        {
-            try
-            {
-                var updatedUser = _userSvc.UpdateUser(id, user);
-                return Ok(updatedUser);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
-        }
-
-        [HttpGet("/getAll")]
-        public IActionResult GetAllUsers()
-        {
-            try
-            {
-                var users = _userSvc.GetAllUsers();
-                return Ok(users);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
-        }
-
-
-        [HttpGet("/delete/{id}")]
-        public IActionResult DeleteUser(int id)
-        {
-            try
-            {
-                var result = _userSvc.DeleteUser(id);
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return NotFound(ex.Message);
-            }
-        }
-
         // Thêm endpoint cho quản lý tài khoản 
 
         [HttpGet("/api/v1/users")]
         public async Task<IActionResult> GetPagedUsers([FromQuery] UserQueryDto query)
         {
-            var result = await _userSvc.GetPagedUsersAsync(query);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _userSvc.GetPagedUsersAsync(query, unitId);
             return Ok(result);
         }
 
         [HttpGet("/api/v1/users/{id:int}")]
         public async Task<IActionResult> GetUserDetail(int id)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var result = await _userSvc.GetUserDetailAsync(id);
+                var result = await _userSvc.GetUserDetailAsync(id, unitId);
                 return Ok(result);
             }
             catch (KeyNotFoundException ex)
@@ -100,9 +49,12 @@ namespace SystemQMS.Controllers
         [HttpPost("/api/v1/users")]
         public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var created = await _userSvc.CreateUserAsync(dto);
+                var created = await _userSvc.CreateUserAsync(dto, unitId);
                 return Ok(created);
             }
             catch (InvalidOperationException ex)
@@ -114,9 +66,12 @@ namespace SystemQMS.Controllers
         [HttpPut("/api/v1/users/{id:int}")]
         public async Task<IActionResult> UpdateUserAccount(int id, [FromBody] UpdateUserDto dto)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var updated = await _userSvc.UpdateUserAccountAsync(id, dto);
+                var updated = await _userSvc.UpdateUserAccountAsync(id, dto, unitId);
                 return Ok(updated);
             }
             catch (KeyNotFoundException ex)
@@ -132,9 +87,12 @@ namespace SystemQMS.Controllers
         [HttpPut("/api/v1/users/{id:int}/password")]
         public async Task<IActionResult> ChangePassword(int id, [FromBody] ChangeUserPasswordDto dto)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                await _userSvc.ChangePasswordAsync(id, dto);
+                await _userSvc.ChangePasswordAsync(id, dto, unitId);
                 return Ok(new { message = "Đổi mật khẩu thành công." });
             }
             catch (KeyNotFoundException ex)
@@ -150,9 +108,12 @@ namespace SystemQMS.Controllers
         [HttpDelete("/api/v1/users")]
         public async Task<IActionResult> DeleteUsers([FromBody] List<int> ids)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                await _userSvc.DeleteUsersAsync(ids);
+                await _userSvc.DeleteUsersAsync(ids, unitId);
                 return Ok(new { message = "Xóa tài khoản thành công." });
             }
             catch (KeyNotFoundException ex)

@@ -29,19 +29,26 @@ namespace SystemQMS.Services
                 throw new KeyNotFoundException("Quầy không tồn tại");
             return new CounterStateResponse
             {
-                issued = _context.Tickets.Count(s => s.CounterId == counter.Id && s.Status == "Completed"),
-                waiting = _context.Tickets.Count(s => s.CounterId == counter.Id && s.Status == "Waiting"),
-                used = _context.Tickets.Count(s => s.CounterId == counter.Id && s.Status == "Used"),
-                skipped = _context.Tickets.Count(s => s.CounterId == counter.Id && s.Status == "Skipped"),
-                cancelled = _context.Tickets.Count(s => s.CounterId == counter.Id && s.Status == "Cancelled")
+                issued = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Completed"),
+                waiting = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Waiting"),
+                used = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Used"),
+                skipped = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Skipped"),
+                cancelled = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Cancelled")
             };
         }
 
         public PageResultDto<QueueTicketDto> GetCounterTickets(FilterQueueDto filter, int unitId, int counterId)
         {
+            if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
+                throw new KeyNotFoundException("Quầy không tồn tại");
+
             var query = _context.Tickets
                 .Include(s => s.Service)
-                .Where(t => t.UnitId == unitId && t.CounterId == counterId)
+                .Where(t =>
+                    t.UnitId == unitId &&
+                    t.CounterId == counterId &&
+                    t.Service != null &&
+                    t.Service.UnitId == unitId)
                 .AsNoTracking();
 
             if (!string.IsNullOrEmpty(filter.keyword))
@@ -94,12 +101,14 @@ namespace SystemQMS.Services
                 total = totalRecords,
             };
         }
-        public List<HistoryItemResponse> GetCounterHistory(int counterId)
+        public List<HistoryItemResponse> GetCounterHistory(int counterId, int unitId)
         {
-            var targetStatuses = new[] { "DONE", "TRANSFERRED", "ABSENT" };
+            if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
+                throw new KeyNotFoundException("Quầy không tồn tại");
+
             var sticker = _context.Ticket
         .AsNoTracking()
-        .Where(s => s.CounterId == counterId)
+        .Where(s => s.CounterId == counterId && s.Service != null && s.Service.UnitId == unitId)
         .OrderByDescending(s => s.UsedAt)
         .Select(s => new HistoryItemResponse
         {
@@ -120,12 +129,17 @@ namespace SystemQMS.Services
         // Gọi đúng một vé theo SttId
         public QueueTicketDto CallTicket(int counterId, string sttId, int unitId)
         {
+            if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
+                throw new KeyNotFoundException("Quầy không tồn tại");
+
             var ticket = _context.Tickets
                 .Include(t => t.Service)
                 .FirstOrDefault(
                 t => t.SttId == sttId && 
                 t.UnitId == unitId && 
-                t.CounterId == counterId)
+                t.CounterId == counterId &&
+                t.Service != null &&
+                t.Service.UnitId == unitId)
                 ?? throw new KeyNotFoundException("Không tìm thấy số thứ tự");
 
             if (ticket.Stage != StageWaiting)
@@ -143,9 +157,17 @@ namespace SystemQMS.Services
         // Gọi N số kế tiếp trong hàng chờ, theo thứ tự cấp số
         public List<QueueTicketDto> CallNext(int counterId, int count, int unitId)
         {
+            if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
+                throw new KeyNotFoundException("Quầy không tồn tại");
+
             var tickets = _context.Tickets
                 .Include(t => t.Service)
-                .Where(t => t.Stage == StageWaiting && t.UnitId == unitId && t.CounterId == counterId)
+                .Where(t =>
+                    t.Stage == StageWaiting &&
+                    t.UnitId == unitId &&
+                    t.CounterId == counterId &&
+                    t.Service != null &&
+                    t.Service.UnitId == unitId)
                 .OrderBy(t => t.IssuanceTime)
                 .Take(count)
                 .ToList();

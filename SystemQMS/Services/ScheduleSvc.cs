@@ -40,25 +40,28 @@ public class ScheduleSvc : IScheduleSvc
             ? t >= start && t <= end
             : t >= start || t <= end;
     }
-    public async Task<bool> IsWithinOperatingHoursAsync(int serviceId, CancellationToken ct = default)
+    public async Task<bool> IsWithinOperatingHoursAsync(int serviceId, int unitId, CancellationToken ct = default)
     {
+        if (!await _context.Services.AnyAsync(x => x.Id == serviceId && x.UnitId == unitId, ct))
+            throw new KeyNotFoundException("Dịch vụ không tồn tại");
+
         var shifts = await _context.Shedules
-            .Where(x => x.ServiceId == serviceId)
+            .Where(x => x.ServiceId == serviceId && x.Service.UnitId == unitId)
             .ToListAsync(ct);
         if (shifts.Count == 0)
             return true;
         var now = DateTimeOffset.Now;
         return shifts.Any(x => IsInShift(now, x));
     }
-    public async Task<ServiceAvailabilityResponse> CheckServiceAvailabilityAsync(int serviceId, CancellationToken ct = default)
+    public async Task<ServiceAvailabilityResponse> CheckServiceAvailabilityAsync(int serviceId, int unitId, CancellationToken ct = default)
     {
-        var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId, ct);
+        var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId && s.UnitId == unitId, ct);
         if (service == null)
             throw new KeyNotFoundException("Dịch vụ không tồn tại");
 
         var now = DateTimeOffset.Now;
         var shifts = await _context.Shedules
-            .Where(x => x.ServiceId == serviceId)
+            .Where(x => x.ServiceId == serviceId && x.Service.UnitId == unitId)
             .OrderBy(x => x.StartTime)
             .ToListAsync(ct);
 
@@ -68,6 +71,7 @@ public class ScheduleSvc : IScheduleSvc
         // Còn ít nhất 1 quầy đang mở (Idle/Serving, isActive) phục vụ dịch vụ này không
         bool hasOpenCounter = await _context.Counters.AnyAsync(c =>
             c.IsActive
+            && c.UnitId == unitId
             && (c.Status == CounterStatus.Idle || c.Status == CounterStatus.Serving)
             && c.Services.Any(s => s.Id == serviceId), ct);
 

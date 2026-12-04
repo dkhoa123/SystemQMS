@@ -23,7 +23,9 @@ namespace SystemQMS.Services
             // Truy xuất trực tiếp từ bảng services và map luôn ra DTO trong 1 câu Query duy nhất
             var serviceKiosks = _context.Services
                 // 1. Lọc các dịch vụ thuộc Kiosk này và đang hoạt động
-                .Where(s => s.Devices.Any(d => d.DeviceId == kioskDeviceId) 
+                .Where(s => s.Devices.Any(d =>
+                                d.DeviceId == kioskDeviceId &&
+                                d.UnitId == s.UnitId)
                             && s.IsActive == true)
                 .Select(s => new
                 {
@@ -35,20 +37,21 @@ namespace SystemQMS.Services
                     sh.EndTime >= currentTime),
 
                     // 2. KSK-01: Kiểm tra xem có quầy nào đang mở cho dịch vụ này không
-                    HasOpenCounter = s.Counters.Any(c => 
+                    HasOpenCounter = s.Counters.Any(c =>
+                    c.UnitId == s.UnitId &&
                     c.IsActive == true &&
                     c.Status == "Open"),
 
                     // 3. KSK-01: STT cấp gần nhất trong ngày
                     LatestStickerId = _context.Tickets
-                        .Where(st => st.ServiceId == s.Id && st.IssuanceTime.Date == today)
+                        .Where(st => st.ServiceId == s.Id && st.UnitId == s.UnitId && st.IssuanceTime.Date == today)
                         .OrderByDescending(st => st.IssuanceTime)
                         .Select(st => st.SttId)
                         .FirstOrDefault(),
 
                     // 4. KSK-03: Tính số lượng vé đang chờ
                     WaitingCount = _context.Tickets
-                        .Count(st => st.ServiceId == s.Id && st.IssuanceTime.Date == today && st.Status == "Đang chờ")
+                        .Count(st => st.ServiceId == s.Id && st.UnitId == s.UnitId && st.IssuanceTime.Date == today && st.Status == "Đang chờ")
                 })
                 .ToList();
 
@@ -77,6 +80,9 @@ namespace SystemQMS.Services
             using var transaction = await _context.Database.BeginTransactionAsync(global::System.Data.IsolationLevel.Serializable); try
             {
                 var nay = DateTime.Now.TimeOfDay;
+                var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
+                if (service == null || !service.IsActive)
+                    throw new Exception("Dịch vụ không khả dụng");
 
                 var hasWorkingSchedule = await _context.Shedules.AnyAsync(sh =>
                     sh.ServiceId == serviceId &&
@@ -88,15 +94,14 @@ namespace SystemQMS.Services
                     throw new Exception("Dịch vụ hiện đang ngoài giờ hoạt động");
 
                 var hasOpenCounter = await _context.Counters.AnyAsync(c =>
-                    c.Services.Any(s => s.Id == serviceId) &&
+                    c.UnitId == service.UnitId &&
+                    c.Services.Any(s => s.Id == serviceId && s.UnitId == service.UnitId) &&
                     c.IsActive &&
                     c.Status == "Open"
                 );
 
                 if (!hasOpenCounter)
                     throw new Exception("Hiện không có quầy tiếp nhận dịch vụ");
-                var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
-                if (service == null || !service.IsActive) throw new Exception("Dịch vụ không khả dụng");
 
                 // 1. Lấy cấu hình dãy số
                 var rule = await _context.NumberFomulars.FirstOrDefaultAsync(r => r.ServiceId == serviceId);
@@ -107,6 +112,7 @@ namespace SystemQMS.Services
                 // Giả sử lấy số cao nhất hiện tại của dịch vụ:
                 var lastNumber = await _context.Tickets
                     .Where(st => st.ServiceId == serviceId &&
+                                 st.UnitId == service.UnitId &&
                                  st.IssuanceTime.Date == today)
                     .MaxAsync(st => (int?)(object)st.TicketNumber) ?? rule.StartNumber - 1;
 
@@ -127,7 +133,11 @@ namespace SystemQMS.Services
                 if (service.AverageTime > 0) // Kiểm tra nếu có cài thời gian xử lý
                 {
                     var waitingCount = await _context.Tickets
-                        .CountAsync(st => st.ServiceId == serviceId && st.Status == "Đang chờ" && st.IssuanceTime.Date == today);
+                        .CountAsync(st =>
+                            st.ServiceId == serviceId &&
+                            st.UnitId == service.UnitId &&
+                            st.Status == "Đang chờ" &&
+                            st.IssuanceTime.Date == today);
 
                     estimatedWait = service.AverageTime * waitingCount;
                 }
@@ -135,9 +145,10 @@ namespace SystemQMS.Services
                 var counter = await _context.Counters
                          .FirstOrDefaultAsync(c =>
                               c.Id == counterId &&
+                              c.UnitId == service.UnitId &&
                               c.IsActive &&
                               c.Status == "Open" &&
-                              c.Services.Any(s => s.Id == serviceId)
+                              c.Services.Any(s => s.Id == serviceId && s.UnitId == service.UnitId)
                           );
 
                 if (counter == null)
@@ -145,7 +156,7 @@ namespace SystemQMS.Services
                     throw new Exception("Quầy không tồn tại hoặc hiện không thể tiếp nhận dịch vụ này");
                 }
                 var userExists = await _context.Users
-                    .AnyAsync(u => u.UserId == userId);
+                    .AnyAsync(u => u.UserId == userId && u.UnitId == service.UnitId);
 
                 if (!userExists)
                 {

@@ -6,8 +6,8 @@ namespace SystemQMS.Services.Interface
 {
     public interface IStickerSvc
     {
-        public TicketStatisticsDto GetStatistics();
-        public PageResultDto<GetTicketDto> GetTickets(FilterTicketDto filter);
+        public TicketStatisticsDto GetStatistics(int unitId);
+        public PageResultDto<GetTicketDto> GetTickets(FilterTicketDto filter, int unitId);
         Task<List<TicketRuleDto>> GetRulesAsync(
             int unitId
         );

@@ -50,7 +50,11 @@ namespace SystemQMS.Services
                     Description = device.description,
                     TemplateId = device.templateId,
                 };
-                var service = _context.Services.Where(s => device.serviceIds.Contains(s.ServiceId)).ToList();
+                var service = _context.Services
+                    .Where(s => s.UnitId == unitId && device.serviceIds.Contains(s.ServiceId))
+                    .ToList();
+                if (service.Count != device.serviceIds.Distinct().Count())
+                    throw new Exception("Một hoặc nhiều dịch vụ không tồn tại trong đơn vị.");
                 // Chỉ thêm những dịch vụ chưa được gán
                 var existingIds = dev.Services
                     .Select(s => s.ServiceId)
@@ -78,11 +82,11 @@ namespace SystemQMS.Services
             }
         }
 
-        public Device updateDevice(int deviceId, UpdateDeviceDto device)
+        public Device updateDevice(int deviceId, UpdateDeviceDto device, int unitId)
         {
             var dev = _context.Devices
                 .Include(d => d.Services)
-                .FirstOrDefault(d => d.Id == deviceId);
+                .FirstOrDefault(d => d.Id == deviceId && d.UnitId == unitId);
 
             if (dev == null)
             {
@@ -105,7 +109,7 @@ namespace SystemQMS.Services
 
                 // 3. Xóa những dịch vụ không còn được chọn
                 var servicesToRemove = dev.Services
-                    .Where(s => !requestedServiceIds.Contains(s.ServiceId))
+                    .Where(s => s.UnitId != unitId || !requestedServiceIds.Contains(s.ServiceId))
                     .ToList();
 
                 foreach (var service in servicesToRemove)
@@ -120,9 +124,13 @@ namespace SystemQMS.Services
 
                 // 5. Tìm những dịch vụ mới được chọn
                 var servicesToAdd = _context.Services
-                    .Where(s => requestedServiceIds.Contains(s.ServiceId)
+                    .Where(s => s.UnitId == unitId
+                             && requestedServiceIds.Contains(s.ServiceId)
                              && !currentServiceIds.Contains(s.ServiceId))
                     .ToList();
+
+                if (currentServiceIds.Count + servicesToAdd.Count != requestedServiceIds.Count)
+                    throw new InvalidOperationException("Một hoặc nhiều dịch vụ không tồn tại trong đơn vị.");
 
                 // 6. Thêm dịch vụ mới vào thiết bị
                 foreach (var service in servicesToAdd)
@@ -140,9 +148,9 @@ namespace SystemQMS.Services
             }
         }
 
-        public Device updateDeviceStatus(string deviceId)
+        public Device updateDeviceStatus(string deviceId, int unitId)
         {
-           var dev = _context.Devices.FirstOrDefault(d => d.DeviceId == deviceId);
+           var dev = _context.Devices.FirstOrDefault(d => d.DeviceId == deviceId && d.UnitId == unitId);
             if(dev == null)
             {
                 throw new Exception("Device not found");
@@ -161,9 +169,9 @@ namespace SystemQMS.Services
 
         }
 
-        public DetailDevicesDto GetDevices(int deviceId)
+        public DetailDevicesDto GetDevices(int deviceId, int unitId)
         {
-            var dev = _context.Devices.FirstOrDefault(d => d.Id == deviceId);
+            var dev = _context.Devices.FirstOrDefault(d => d.Id == deviceId && d.UnitId == unitId);
             if (dev == null)
             {
                 throw new Exception("Device not found");
@@ -182,11 +190,12 @@ namespace SystemQMS.Services
             return device;
         }
 
-        public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice)
+        public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice, int unitId)
         {
             var query = _context.Devices
-                .Include(d => d.Services)
-                .Include(d => d.Counters)
+                .Include(d => d.Services.Where(s => s.UnitId == unitId))
+                .Include(d => d.Counters.Where(c => c.UnitId == unitId))
+                .Where(d => d.UnitId == unitId)
                 .AsQueryable();
 
             // Lọc keyword
@@ -217,16 +226,11 @@ namespace SystemQMS.Services
             int page = Math.Max(1, filterDevice.page); // Đảm bảo trang tối thiểu là 1
             int pageSize = Math.Max(1, filterDevice.pageSize); // Đảm bảo kích thước trang tối thiểu là 1
 
-            // Tính tổng số trang
-            int totalPages = (int)Math.Ceiling(
-                (double)totalRecords / filterDevice.pageSize
-            );
-
             // Phân trang
             var devices = query
                 .OrderBy(d => d.Id)
-                .Skip((filterDevice.page - 1) * filterDevice.pageSize)
-                .Take(filterDevice.pageSize)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToList();
             var data = devices.Select(d => new GetDevicesDto
             {
@@ -249,15 +253,15 @@ namespace SystemQMS.Services
             return new PageResultDto<GetDevicesDto>
             {
                 items = data,
-                page = filterDevice.page,
-                pageSize = filterDevice.pageSize,
-                total = totalPages
+                page = page,
+                pageSize = pageSize,
+                total = totalRecords
             };
         }
 
-        public async Task<string> GenerateLoginCode(string deviceId)
+        public async Task<string> GenerateLoginCode(string deviceId, int unitId)
         {
-            var device = await _context.Devices.FirstOrDefaultAsync(d => d.DeviceId == deviceId);
+            var device = await _context.Devices.FirstOrDefaultAsync(d => d.DeviceId == deviceId && d.UnitId == unitId);
             if (device == null)
             {
                 throw new Exception("Device not found");
@@ -324,11 +328,11 @@ namespace SystemQMS.Services
             };
         }
 
-        public string DeleteDevice(DeleteDeviceDto devices)
+        public string DeleteDevice(DeleteDeviceDto devices, int unitId)
         {
             foreach(var deviceId in devices.deviceIds)
             {
-                var device = _context.Devices.FirstOrDefault(d => d.Id == deviceId);
+                var device = _context.Devices.FirstOrDefault(d => d.Id == deviceId && d.UnitId == unitId);
                 if (device == null)
                 {
                     throw new Exception("Device not found");
@@ -339,11 +343,11 @@ namespace SystemQMS.Services
             return "Device deleted successfully";
         }
 
-        public string UpdateVolumeDevices(UpdateVolumnDeviceDto updateVolumnDeviceDto)
+        public string UpdateVolumeDevices(UpdateVolumnDeviceDto updateVolumnDeviceDto, int unitId)
         {
             foreach(var deviceId in updateVolumnDeviceDto.deviceIds)
             {
-                var device = _context.Devices.FirstOrDefault(d => d.Id == deviceId);
+                var device = _context.Devices.FirstOrDefault(d => d.Id == deviceId && d.UnitId == unitId);
                 if (device == null)
                 {
                     throw new Exception($"Device with ID {deviceId} not found");

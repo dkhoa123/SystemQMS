@@ -18,11 +18,12 @@ namespace SystemQMS.Services
         }
 
         // SVC-01: Lấy danh sách dịch vụ kèm bộ lọc
-        public async Task<PageResultDto<ServiceResponseDto>> GetAllServicesAsync(FilterServiceDto filter)
+        public async Task<PageResultDto<ServiceResponseDto>> GetAllServicesAsync(FilterServiceDto filter, int unitId)
         {
             // 1. Query ban đầu
             var query = _context.Services
                 .AsNoTracking()
+                .Where(s => s.UnitId == unitId)
                 .AsQueryable();
 
             // 2. Lọc theo keyword
@@ -65,13 +66,9 @@ namespace SystemQMS.Services
             int page = Math.Max(1, filter.page);
             int pageSize = Math.Max(1, filter.pageSize);
 
-            int totalPages = (int)Math.Ceiling(
-                (double)totalRecords / pageSize
-            );
-
             // 8. Lấy dữ liệu và các bảng liên quan
             var services = await query
-                .Include(s => s.Counters)
+                .Include(s => s.Counters.Where(c => c.UnitId == unitId))
 
                 .Include(s => s.Schedules)
                     .ThenInclude(sc => sc.Shifts)
@@ -135,21 +132,21 @@ namespace SystemQMS.Services
                 items = data,
                 page = page,
                 pageSize = pageSize,
-                total = totalPages
+                total = totalRecords
             };
         }
 
 
         // SVC-05: Xem chi tiết dịch vụ đầy đủ (bao gồm quầy tiếp nhận và danh sách STT)
-        public async Task<ServiceDetailDto?> GetServiceByIdAsync(int id)
+        public async Task<ServiceDetailDto?> GetServiceByIdAsync(int id, int unitId)
         {
             var service = await _context.Services
                 .AsNoTracking()
-                .Include(s => s.Counters)
+                .Include(s => s.Counters.Where(c => c.UnitId == unitId))
                 .Include(s => s.Schedules)
                     .ThenInclude(sc => sc.Shifts)
                         .ThenInclude(ss => ss.SheduleActive)
-                .FirstOrDefaultAsync(s => s.Id == id);
+                .FirstOrDefaultAsync(s => s.Id == id && s.UnitId == unitId);
             if (service == null) return null;
 
             return new ServiceDetailDto
@@ -199,11 +196,17 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<PageResultDto<ServiceHistoryDto>> GetServiceByIdAsync(int id, FilterServiceDto filter)
+        public async Task<PageResultDto<ServiceHistoryDto>> GetServiceByIdAsync(int id, FilterServiceDto filter, int unitId)
         {
             var query = _context.Tickets
                 .AsNoTracking()
-                .Where(t => t.ServiceId == id);
+                .Where(t =>
+                    t.ServiceId == id &&
+                    t.UnitId == unitId &&
+                    t.Service != null &&
+                    t.Service.UnitId == unitId &&
+                    (t.Counter == null || t.Counter.UnitId == unitId) &&
+                    (t.Users == null || t.Users.UnitId == unitId));
 
             // 2. Lọc theo keyword
             if (!string.IsNullOrWhiteSpace(filter.keyword))
@@ -244,10 +247,6 @@ namespace SystemQMS.Services
             // 7. Phân trang
             int page = Math.Max(1, filter.page);
             int pageSize = Math.Max(1, filter.pageSize);
-
-            int totalPages = (int)Math.Ceiling(
-                (double)totalRecords / pageSize
-            );
 
             // 8. Lấy dữ liệu và các bảng liên quan
             var tickets = await query
@@ -536,13 +535,13 @@ namespace SystemQMS.Services
         }
 
         // SVC-04: Cập nhật thông tin dịch vụ
-        public async Task<ServiceResponseDto> UpdateServiceAsync(int id, UpdateServiceDto dto)
+        public async Task<ServiceResponseDto> UpdateServiceAsync(int id, UpdateServiceDto dto, int unitId)
         {
             // 1. Include sẵn Schedules và Shifts để EF Core theo dõi (tracking) thay đổi
             var service = await _context.Services
                 .Include(s => s.Schedules)
                     .ThenInclude(sc => sc.Shifts)
-                .FirstOrDefaultAsync(s => s.Id == id);
+                .FirstOrDefaultAsync(s => s.Id == id && s.UnitId == unitId);
 
             if (service == null)
             {
@@ -653,11 +652,11 @@ namespace SystemQMS.Services
         }
 
         // SVC-06: Xóa dịch vụ (Bảo vệ toàn vẹn lịch sử vé)
-        public async Task<(bool Success, string Message)> DeleteServiceAsync(DeleteServiceDto dto)
+        public async Task<(bool Success, string Message)> DeleteServiceAsync(DeleteServiceDto dto, int unitId)
         {
             foreach (var serviceId in dto.ServiceIds)
             {
-                var result = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
+                var result = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId && s.UnitId == unitId);
                  if(result == null)
                 return (false, $"Không tìm thấy dịch vụ có ID = {serviceId}");
 

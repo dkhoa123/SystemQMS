@@ -52,6 +52,8 @@ namespace SystemQMS.Services
                 NumberPhone = users.numberPhone,
                 RoleId = users.roleId,
                 IsActive = true,
+                CounterId = users.counterId,
+                UnitId = users.unitId
             };
 
             // hash password

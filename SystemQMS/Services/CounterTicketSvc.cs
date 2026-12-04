@@ -23,15 +23,16 @@ namespace SystemQMS.Services
         }
 
         // OPR-02: GỌI 1 SỐ KẾ TIẾP (Ưu tiên isPriority, né TransferPending, check giờ)
-        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> CallNextTicketAsync(int counterId, int userId)
+        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> CallNextTicketAsync(int counterId, int userId, int unitId)
         {
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null || counter.Status == CounterStatus.Closed)
                 return (false, "Quầy đang ở trạng thái đóng (Closed), không thể gọi số.", null);
 
             // Bốc vé: Waiting, né TransferPending, ưu tiên vé isPriority lên trước
             var ticket = await _context.Tickets
                 .Where(s => s.CounterId == counterId
+                         && s.UnitId == unitId
                          && s.Status == StickerStatus.Waiting
                          && s.Stage != StickerStage.TransferPending)
                 .OrderByDescending(s => s.IsPriority)
@@ -41,7 +42,7 @@ namespace SystemQMS.Services
             if (ticket == null)
                 return (false, "Hiện không còn số thứ tự nào đang chờ tại quầy này.", null);
 
-            bool inWorkingHours = await _scheduleSvc.IsWithinOperatingHoursAsync(ticket.ServiceId);
+            bool inWorkingHours = await _scheduleSvc.IsWithinOperatingHoursAsync(ticket.ServiceId, unitId);
             if (!inWorkingHours)
                 return (false, "Dịch vụ của vé này hiện đã ngoài khung giờ tiếp nhận phục vụ.", null);
 
@@ -63,9 +64,9 @@ namespace SystemQMS.Services
 
         // OPR-03 & OPR-08: GỌI NHIỀU SỐ CÙNG LÚC (Lấy batch từ cấu hình, mặc định 6)
 
-        public async Task<(bool Success, string Message, List<TicketOperationResponseDto> Data)> CallMultipleTicketsAsync(int counterId, int userId)
+        public async Task<(bool Success, string Message, List<TicketOperationResponseDto> Data)> CallMultipleTicketsAsync(int counterId, int userId, int unitId)
         {
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null || counter.Status == CounterStatus.Closed)
                 return (false, "Quầy đang đóng, không thể gọi số.", new List<TicketOperationResponseDto>());
 
@@ -73,6 +74,7 @@ namespace SystemQMS.Services
 
             var tickets = await _context.Tickets
                 .Where(s => s.CounterId == counterId
+                         && s.UnitId == unitId
                          && s.Status == StickerStatus.Waiting
                          && s.Stage != StickerStage.TransferPending)
                 .OrderByDescending(s => s.IsPriority)
@@ -119,9 +121,9 @@ namespace SystemQMS.Services
 
         // OPR-04: HOÀN THÀNH LƯỢT PHỤC VỤ (Chặn vé TransferPending)
 
-        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> CompleteTicketAsync(int counterId, string sttId, int userId)
+        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> CompleteTicketAsync(int counterId, string sttId, int userId, int unitId)
         {
-            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId);
+            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
             if (ticket == null) return (false, "Không tìm thấy vé tại quầy này.", null);
 
             // Chặn hoàn thành nếu vé đang trong tiến trình chuyển giao
@@ -131,7 +133,7 @@ namespace SystemQMS.Services
             if (ticket.Status != StickerStatus.Processing)
                 return (false, "Chỉ có thể hoàn thành vé đang được xử lý.", null);
 
-            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId && u.UnitId == unitId);
             if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
 
             ticket.Status = StickerStatus.Completed;
@@ -140,8 +142,8 @@ namespace SystemQMS.Services
             ticket.UseTime = DateTimeOffset.UtcNow;
             _context.Ticket.Add(CreateHistoryRecord(ticket, "DONE", user.Username ?? user.Name));
 
-            var hasOtherProcessing = await _context.Tickets.AnyAsync(s => s.CounterId == counterId && s.Status == StickerStatus.Processing && s.SttId != sttId);
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var hasOtherProcessing = await _context.Tickets.AnyAsync(s => s.CounterId == counterId && s.UnitId == unitId && s.Status == StickerStatus.Processing && s.SttId != sttId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter != null && !hasOtherProcessing)
             {
                 counter.Status = CounterStatus.Idle;
@@ -154,9 +156,9 @@ namespace SystemQMS.Services
 
         // OPR-05: BỎ QUA / KHÁCH VẮNG MẶT (Chặn vé TransferPending)
 
-        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> SkipTicketAsync(int counterId, string sttId, int userId, SkipTicketRequestDto? dto)
+        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> SkipTicketAsync(int counterId, string sttId, int userId, SkipTicketRequestDto? dto, int unitId)
         {
-            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId);
+            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
             if (ticket == null) return (false, "Không tìm thấy vé tại quầy này.", null);
 
             // Chặn bỏ qua nếu vé đang chờ phản hồi chuyển giao
@@ -166,7 +168,7 @@ namespace SystemQMS.Services
             if (ticket.Status != StickerStatus.Processing)
                 return (false, "Chỉ có thể bỏ qua vé đang được xử lý.", null);
 
-            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId && u.UnitId == unitId);
             if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
 
             ticket.Status = StickerStatus.Absent;
@@ -175,8 +177,8 @@ namespace SystemQMS.Services
             ticket.UseTime = DateTimeOffset.UtcNow;
             _context.Ticket.Add(CreateHistoryRecord(ticket, "ABSENT", user.Username ?? user.Name));
 
-            var hasOtherProcessing = await _context.Tickets.AnyAsync(s => s.CounterId == counterId && s.Status == StickerStatus.Processing && s.SttId != sttId);
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var hasOtherProcessing = await _context.Tickets.AnyAsync(s => s.CounterId == counterId && s.UnitId == unitId && s.Status == StickerStatus.Processing && s.SttId != sttId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter != null && !hasOtherProcessing)
             {
                 counter.Status = CounterStatus.Idle;
@@ -203,9 +205,9 @@ namespace SystemQMS.Services
 
         // OPR-06: GỌI LẠI VÉ (Chỉ gọi lại vé đang Processing hoặc vừa Absent)
 
-        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> RecallTicketAsync(int counterId, string sttId, int userId)
+        public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> RecallTicketAsync(int counterId, string sttId, int userId, int unitId)
         {
-            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId);
+            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
             if (ticket == null) return (false, "Không tìm thấy vé tại quầy này.", null);
 
             if (ticket.Stage == StickerStage.TransferPending)
@@ -219,7 +221,7 @@ namespace SystemQMS.Services
             ticket.UserId = userId;
             ticket.UseTime = DateTimeOffset.UtcNow;
 
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter != null) counter.Status = CounterStatus.Serving;
 
             await _context.SaveChangesAsync();

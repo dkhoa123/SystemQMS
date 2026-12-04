@@ -9,5 +9,7 @@
         public string password { get; set; }
         public string rePassword { get; set; }
         public int roleId { get; set; }
+        public int unitId { get; set; }
+        public int counterId { get; set; }
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.CountersDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -16,26 +17,13 @@ namespace SystemQMS.Controllers
             _ticketSvc = ticketSvc;
         }
 
-        [HttpPost("call")]
-        public async Task<IActionResult> CallNext(int id, [FromQuery] int userId)
-        {
-            var result = await _ticketSvc.CallNextTicketAsync(id, userId);
-            if (!result.Success) return BadRequest(new { message = result.Message });
-            return Ok(result.Data);
-        }
-
-        [HttpPost("call-multiple")]
-        public async Task<IActionResult> CallMultiple(int id, [FromQuery] int userId)
-        {
-            var result = await _ticketSvc.CallMultipleTicketsAsync(id, userId);
-            if (!result.Success) return BadRequest(new { message = result.Message });
-            return Ok(result.Data);
-        }
-
         [HttpPost("{sttId}/complete")]
         public async Task<IActionResult> Complete(int id, string sttId, [FromQuery] int userId)
         {
-            var result = await _ticketSvc.CompleteTicketAsync(id, sttId, userId);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _ticketSvc.CompleteTicketAsync(id, sttId, userId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
             return Ok(result.Data);
         }
@@ -43,15 +31,10 @@ namespace SystemQMS.Controllers
         [HttpPost("{sttId}/skip")]
         public async Task<IActionResult> Skip(int id, string sttId, [FromQuery] int userId, [FromBody] SkipTicketRequestDto? dto)
         {
-            var result = await _ticketSvc.SkipTicketAsync(id, sttId, userId, dto);
-            if (!result.Success) return BadRequest(new { message = result.Message });
-            return Ok(result.Data);
-        }
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
-        [HttpPost("{sttId}/recall")]
-        public async Task<IActionResult> Recall(int id, string sttId, [FromQuery] int userId)
-        {
-            var result = await _ticketSvc.RecallTicketAsync(id, sttId, userId);
+            var result = await _ticketSvc.SkipTicketAsync(id, sttId, userId, dto, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
             return Ok(result.Data);
         }

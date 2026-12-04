@@ -3,6 +3,7 @@ using SystemQMS.Services;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.CountersDto;
 using SystemQMS.ViewModels.DspDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -21,78 +22,34 @@ namespace SystemQMS.Controllers
         [HttpGet]
         public IActionResult GetCounters([FromQuery] FilterCounterDto filter)
         {
-            return Ok(_counterSvc.GetCountersAsync(filter));
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            return Ok(_counterSvc.GetCountersAsync(filter, unitId));
         }
 
-        //// CNT-02
-        //[HttpPost]
-        //public async Task<ActionResult<CounterResponse>> CreateCounter(CreateCounterRequest request)
-        //{
-        //    try
-        //    {
-        //        var created = await _counterSvc.CreateCounterAsync(request);
-        //        return Created($"/api/counters/{created.id}", created);
-        //    }
-        //    catch (ArgumentException ex)
-        //    {
-        //        return BadRequest(ex.Message);
-        //    }
-        //}
+        [HttpGet("{id:int}")]
+        public IActionResult GetCounterById(int id)
+        {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
-        //// CNT-03
-        //[HttpPut("{id}")]
-        //public async Task<ActionResult<CounterResponse>> UpdateCounter(int id, UpdateCounterRequest request)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _counterSvc.UpdateCounterAsync(id, request));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //    catch (ArgumentException ex)
-        //    {
-        //        return BadRequest(ex.Message);
-        //    }
-        //}
-
-        //// CNT-04a
-        //[HttpGet("{id}")]
-        //public async Task<ActionResult<CounterDetailResponse>> GetCounter(int id)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _counterSvc.GetCounterAsync(id));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //}
-
-        //// CNT-04b
-        //[HttpGet("{id}/stickers")]
-        //public async Task<ActionResult<List<CounterStickerResponse>>> GetCounterStickers(
-        //    int id, string? status = null, DateTimeOffset? from = null, DateTimeOffset? to = null)
-        //{
-        //    try
-        //    {
-        //        return Ok(await _counterSvc.GetCounterStickersAsync(id, status, from, to));
-        //    }
-        //    catch (KeyNotFoundException ex)
-        //    {
-        //        return NotFound(new { message = ex.Message });
-        //    }
-        //}
+            var counter = _counterSvc.GetCounterById(id, unitId);
+            return counter == null
+                ? NotFound(new { message = "Quầy không tồn tại trong đơn vị của tài khoản." })
+                : Ok(counter);
+        }
 
         // CNT-05
         [HttpDelete("{id}")]
         public async Task<ActionResult> DeleteCounter(int id, CancellationToken ct)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                await _counterSvc.DeleteCounterAsync(id, ct);
+                await _counterSvc.DeleteCounterAsync(id, unitId, ct);
                 return NoContent(); // 204
             }
             catch (KeyNotFoundException ex)

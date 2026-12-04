@@ -15,18 +15,18 @@ namespace SystemQMS.Services
             _context = context;
         }
 
-        public async Task<(bool Success, string Message, CounterSessionResponseDto? Data)> OpenSessionAsync(int counterId, OpenSessionRequestDto dto)
+        public async Task<(bool Success, string Message, CounterSessionResponseDto? Data)> OpenSessionAsync(int counterId, OpenSessionRequestDto dto, int unitId)
         {
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null) return (false, $"Không tìm thấy quầy có ID = {counterId}.", null);
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == dto.userId && u.IsActive);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == dto.userId && u.UnitId == unitId && u.IsActive);
             if (user == null) return (false, "Tài khoản cán bộ không tồn tại hoặc đã bị khóa.", null);
 
             if (counter.UnitId != user.UnitId) return (false, "Cán bộ không thuộc đơn vị quản lý của quầy này.", null);
 
 
-            var currentStaff = await _context.Users.FirstOrDefaultAsync(u => u.CounterId == counterId && u.UserId != dto.userId);
+            var currentStaff = await _context.Users.FirstOrDefaultAsync(u => u.CounterId == counterId && u.UnitId == unitId && u.UserId != dto.userId);
             if (currentStaff != null) return (false, $"Quầy hiện đang có cán bộ '{currentStaff.Username}' trực.", null);
 
             if (user.CounterId > 0 && user.CounterId != counterId)
@@ -50,12 +50,12 @@ namespace SystemQMS.Services
             });
         }
 
-        public async Task<(bool Success, string Message)> CloseSessionAsync(int counterId, int userId)
+        public async Task<(bool Success, string Message)> CloseSessionAsync(int counterId, int userId, int unitId)
         {
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null) return (false, "Không tìm thấy quầy.");
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId && u.CounterId == counterId);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId && u.UnitId == unitId && u.CounterId == counterId);
             if (user == null) return (false, "Cán bộ không trực tại quầy này.");
 
             user.CounterId = 0;
@@ -64,12 +64,12 @@ namespace SystemQMS.Services
             return (true, "Đã đóng phiên trực và đăng xuất khỏi quầy.");
         }
 
-        public async Task<CounterSessionResponseDto?> GetCurrentSessionAsync(int counterId)
+        public async Task<CounterSessionResponseDto?> GetCurrentSessionAsync(int counterId, int unitId)
         {
-            var counter = await _context.Counters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null) return null;
 
-            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.CounterId == counterId);
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.CounterId == counterId && u.UnitId == unitId);
             return new CounterSessionResponseDto
             {
                 counterId = counter.Id,
@@ -83,9 +83,9 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<(bool Success, string Message)> CloseCounterAsync(int counterId)
+        public async Task<(bool Success, string Message)> CloseCounterAsync(int counterId, int unitId)
         {
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null) return (false, "Không tìm thấy quầy.");
 
             // 1. Chặn đóng quầy nếu có yêu cầu chuyển vé đang ở trạng thái Pending[cite: 3]
@@ -103,9 +103,9 @@ namespace SystemQMS.Services
             return (true, "Đã đóng quầy thành công.");
         }
 
-        public async Task<(bool Success, string Message)> OpenCounterAsync(int counterId)
+        public async Task<(bool Success, string Message)> OpenCounterAsync(int counterId, int unitId)
         {
-            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId);
+            var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null) return (false, "Không tìm thấy quầy.");
 
             if (!counter.IsActive)

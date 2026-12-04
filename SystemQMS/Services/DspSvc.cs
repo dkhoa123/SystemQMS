@@ -352,14 +352,14 @@ namespace SystemQMS.Services
             return response;
         }
 
-        public async Task<CounterMultiCallDisplayResponseDto?> GetCounterMultiCallDisplayAsync(int counterId, int waitingLimit)
+        public async Task<CounterMultiCallDisplayResponseDto?> GetCounterMultiCallDisplayAsync(int unitId, int counterId, int waitingLimit)
         {
             if (waitingLimit < 1) waitingLimit = 1;
             if (waitingLimit > 9) waitingLimit = 9;
 
             var counter = await _context.Counters
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == counterId);
+                .FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
 
             if (counter == null) return null;
 

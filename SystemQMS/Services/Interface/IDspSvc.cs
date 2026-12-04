@@ -10,7 +10,7 @@ namespace SystemQMS.Services.Interface
         Task<DisplayBoardPageResponseDto> GetDisplayBoardPageAsync(int page, bool showWaitlist, int unitId);
         Task<DisplayCounterStatusResponseDto> GetDisplayCounterStatusAsync(int unitId);
         Task<CounterScreenStateResponseDto?> GetCounterScreenStateAsync(int counterId, bool showWaitlist);
-        Task<CounterMultiCallDisplayResponseDto?> GetCounterMultiCallDisplayAsync(int counterId, int waitingLimit);
+        Task<CounterMultiCallDisplayResponseDto?> GetCounterMultiCallDisplayAsync(int unitId, int counterId, int waitingLimit);
         Task<DisplayMaintenanceResponseDto> ReportDisplayErrorAndSwitchMaintenanceAsync(string deviceId, DisplayErrorRequestDto error);
     }
 }

@@ -65,7 +65,7 @@ namespace SystemQMS.Services
 
         // Thêm mới các hàm cho quản lý tài khoản 
 
-        public async Task<PageResultDto<UserItemDto>> GetPagedUsersAsync(UserQueryDto query)
+        public async Task<PageResultDto<UserItemDto>> GetPagedUsersAsync(UserQueryDto query, int unitId)
         {
             int page = query.Page < 1 ? 1 : query.Page;
             int pageSize = query.PageSize < 1 ? 10 : query.PageSize;
@@ -73,6 +73,7 @@ namespace SystemQMS.Services
             var usersQuery = _context.Users
                 .AsNoTracking()
                 .Include(u => u.Role)
+                .Where(u => u.UnitId == unitId)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(query.Keyword))
@@ -134,12 +135,12 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<UserItemDto> GetUserDetailAsync(int id)
+        public async Task<UserItemDto> GetUserDetailAsync(int id, int unitId)
         {
             var user = await _context.Users
                 .AsNoTracking()
                 .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.UserId == id);
+                .FirstOrDefaultAsync(u => u.UserId == id && u.UnitId == unitId);
 
             if (user == null)
             {
@@ -149,8 +150,11 @@ namespace SystemQMS.Services
             return MapToDto(user, user.Role?.RoleName);
         }
 
-        public async Task<UserItemDto> CreateUserAsync(CreateUserDto dto)
+        public async Task<UserItemDto> CreateUserAsync(CreateUserDto dto, int unitId)
         {
+            if (!await _context.Units.AnyAsync(u => u.UnitId == unitId))
+                throw new InvalidOperationException("Đơn vị trong token không tồn tại.");
+
             string fullName = (dto.FullName ?? string.Empty).Trim();
             string username = (dto.Username ?? string.Empty).Trim();
             string? email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
@@ -188,16 +192,6 @@ namespace SystemQMS.Services
             if (role == null)
                 throw new InvalidOperationException("Vai trò được chọn không tồn tại.");
 
-            // Lấy UnitId & CounterId hợp lệ trong DB 
-            int defaultUnitId = await _context.Units.AnyAsync(u => u.UnitId == 1)
-                ? 1
-                : await _context.Units.Select(u => u.UnitId).FirstOrDefaultAsync();
-
-            // int defaultCounterId = await _context.Counters.AnyAsync(c => c.CounterId == 1)
-            //     ? 1
-            //     : await _context.Counters.Select(c => c.CounterId).FirstOrDefaultAsync();
-            int defaultCounterId = 1;
-
             var newUser = new Users
             {
                 Name = fullName,
@@ -206,8 +200,8 @@ namespace SystemQMS.Services
                 NumberPhone = phone,
                 RoleId = dto.RoleId,
                 IsActive = ParseIsActive(dto.Status, true),
-                UnitId = defaultUnitId,
-                CounterId = defaultCounterId
+                UnitId = unitId,
+                CounterId = null
             };
 
             newUser.Password = _passwordHasher.HashPassword(newUser, dto.Password);
@@ -218,9 +212,9 @@ namespace SystemQMS.Services
             return MapToDto(newUser, role.RoleName);
         }
 
-        public async Task<UserItemDto> UpdateUserAccountAsync(int id, UpdateUserDto dto)
+        public async Task<UserItemDto> UpdateUserAccountAsync(int id, UpdateUserDto dto, int unitId)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id && u.UnitId == unitId);
             if (user == null)
                 throw new KeyNotFoundException("Không tìm thấy tài khoản.");
 
@@ -267,9 +261,9 @@ namespace SystemQMS.Services
             return MapToDto(user, role.RoleName);
         }
 
-        public async Task ChangePasswordAsync(int id, ChangeUserPasswordDto dto)
+        public async Task ChangePasswordAsync(int id, ChangeUserPasswordDto dto, int unitId)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id && u.UnitId == unitId);
             if (user == null)
                 throw new KeyNotFoundException("Không tìm thấy tài khoản.");
 
@@ -283,17 +277,17 @@ namespace SystemQMS.Services
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteUsersAsync(List<int> ids)
+        public async Task DeleteUsersAsync(List<int> ids, int unitId)
         {
             if (ids == null || ids.Count == 0)
                 throw new InvalidOperationException("Vui lòng chọn ít nhất một tài khoản để xóa.");
 
             var distinctIds = ids.Distinct().ToList();
             var users = await _context.Users
-                .Where(u => distinctIds.Contains(u.UserId))
+                .Where(u => distinctIds.Contains(u.UserId) && u.UnitId == unitId)
                 .ToListAsync();
 
-            if (users.Count == 0)
+            if (users.Count != distinctIds.Count)
                 throw new KeyNotFoundException("Không tìm thấy tài khoản cần xóa.");
 
             foreach (var user in users)

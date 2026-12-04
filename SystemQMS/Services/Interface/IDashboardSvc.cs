@@ -5,15 +5,15 @@ namespace SystemQMS.Services.Interface
     public interface IDashboardSvc
     {
         public  Task<List<TicketSummaryDto>> GetTicketIssuedAsync(int unitId, StatisticsFilter filter, DateOnly? fromDate, DateOnly? toDate);                       // DSH-01
-        public Task<TicketStatusDonutDto> GetTicketStatusAsync(); // DSH-02
+        public Task<TicketStatusDonutDto> GetTicketStatusAsync(int unitId); // DSH-02
         
-        public Task<CounterServiceSummaryDto> GetCounterServiceSummaryAsync(); // DSH-04
+        public Task<CounterServiceSummaryDto> GetCounterServiceSummaryAsync(int unitId); // DSH-04
 
-        Task<List<ServiceBarPointDto>> GetTicketsByServiceAsync(StatisticsFilter filter, DateTime fromDate); // DSH-06
+        Task<List<ServiceBarPointDto>> GetTicketsByServiceAsync(int unitId, StatisticsFilter filter, DateTime fromDate); // DSH-06
 
-        public Task<TrendPointDto> GetTicketTrendAsync();        // DSH-03
+        public Task<TrendPointDto> GetTicketTrendAsync(int unitId);        // DSH-03
 
-        Task<DashboardServiceStatisticsDto> GetServiceStatisticsAsync();
+        Task<DashboardServiceStatisticsDto> GetServiceStatisticsAsync(int unitId);
 
 
     }

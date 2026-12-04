@@ -30,9 +30,9 @@ namespace SystemQMS.Services
         // OPR-07: tạo yêu cầu chuyển phiếu.
         // CounterChange Pending + stage TransferPending trong 1 transaction
         public async Task<List<TransferResponse>> CreateTransferAsync(
-            int counterId, TransferRequest request, CancellationToken ct = default)
+            int counterId, TransferRequest request, int unitId, CancellationToken ct = default)
         {
-            var sender = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId, ct);
+            var sender = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId, ct);
             if (sender == null)
                 throw new KeyNotFoundException("Quầy gửi không tồn tại");
             if (!sender.IsActive || sender.Status == CounterStatus.Closed)
@@ -41,7 +41,7 @@ namespace SystemQMS.Services
             if (request.toCounterId == counterId)
                 throw new ArgumentException("Quầy nhận phải khác quầy gửi");
 
-            var receiver = await _context.Counters.FirstOrDefaultAsync(c => c.Id == request.toCounterId, ct);
+            var receiver = await _context.Counters.FirstOrDefaultAsync(c => c.Id == request.toCounterId && c.UnitId == unitId, ct);
             if (receiver == null)
                 throw new ArgumentException("Quầy nhận không tồn tại");
             if (!receiver.IsActive || receiver.Status == CounterStatus.Closed
@@ -57,7 +57,7 @@ namespace SystemQMS.Services
                 throw new ArgumentException("Chưa chọn phiếu để chuyển");
 
             var stickers = await _context.Tickets
-                .Where(s => sttIds.Contains(s.SttId) && s.CounterId == counterId)
+                .Where(s => sttIds.Contains(s.SttId) && s.CounterId == counterId && s.UnitId == unitId)
                 .ToListAsync(ct);
             if (stickers.Count != sttIds.Count)
                 throw new ArgumentException("Có phiếu không tồn tại hoặc không thuộc quầy gửi");
@@ -114,9 +114,9 @@ namespace SystemQMS.Services
 
         // OPR-07: danh sách yêu cầu đang chờ quầy này tiếp nhận
         public async Task<List<TransferResponse>> GetPendingTransfersAsync(
-            int counterId, CancellationToken ct = default)
+            int counterId, int unitId, CancellationToken ct = default)
         {
-            if (!await _context.Counters.AnyAsync(c => c.Id == counterId, ct))
+            if (!await _context.Counters.AnyAsync(c => c.Id == counterId && c.UnitId == unitId, ct))
                 throw new KeyNotFoundException("Quầy không tồn tại");
 
             var pending = await _context.CounterChanges.AsNoTracking()
@@ -130,9 +130,18 @@ namespace SystemQMS.Services
 
         // OPR-07: quầy nhận bấm đồng ý/từ chối
         public async Task<TransferResponse> ActionAsync(
-            int transferId, string action, CancellationToken ct = default)
+            int transferId, string action, int unitId, CancellationToken ct = default)
         {
-            var change = await _context.CounterChanges.FirstOrDefaultAsync(c => c.Id == transferId, ct);
+            var change = await _context.CounterChanges
+                .Include(c => c.CounterSender)
+                .Include(c => c.CounterReceiver)
+                .FirstOrDefaultAsync(c =>
+                    c.Id == transferId &&
+                    c.CounterSender != null &&
+                    c.CounterSender.UnitId == unitId &&
+                    c.CounterReceiver != null &&
+                    c.CounterReceiver.UnitId == unitId,
+                    ct);
             if (change == null)
                 throw new KeyNotFoundException("Yêu cầu chuyển quầy không tồn tại");
             if (change.Status != CounterChangeStatus.Pending)

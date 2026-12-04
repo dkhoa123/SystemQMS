@@ -116,22 +116,24 @@ namespace SystemQMS.Services
                 .Max();
         }
 
-        public TicketStatisticsDto GetStatistics()
+        public TicketStatisticsDto GetStatistics(int unitId)
         {
+            var tickets = _context.Tickets.Where(t => t.UnitId == unitId);
             var ticketStatistics = new TicketStatisticsDto
             {
-                totalIssued = _context.Tickets.Count(),
-                waiting = _context.Tickets.Count(t => t.Status == "Waiting"),
-                isUsed = _context.Tickets.Count(t => t.Status == "Used"),
-                skipped = _context.Tickets.Count(t => t.Status == "Skipped")
+                totalIssued = tickets.Count(),
+                waiting = tickets.Count(t => t.Status == "Waiting"),
+                isUsed = tickets.Count(t => t.Status == "Used"),
+                skipped = tickets.Count(t => t.Status == "Skipped")
             };
             return ticketStatistics;
         }
 
-        public PageResultDto<GetTicketDto> GetTickets(FilterTicketDto filter)
+        public PageResultDto<GetTicketDto> GetTickets(FilterTicketDto filter, int unitId)
         {
             var query = _context.Tickets
                 .AsNoTracking()
+                .Where(t => t.UnitId == unitId)
                 .Include(t => t.Service)
                 .Include(t => t.Users)
                 .Include(t => t.Counter)
@@ -142,7 +144,10 @@ namespace SystemQMS.Services
             }
             if(!string.IsNullOrEmpty(filter.serviceName))
             {
-                query = query.Where(t => t.Service.ServiceName.Contains(filter.serviceName));
+                query = query.Where(t =>
+                    t.Service != null &&
+                    t.Service.UnitId == unitId &&
+                    t.Service.ServiceName.Contains(filter.serviceName));
             }
             if(!string.IsNullOrEmpty(filter.status))
             {
@@ -157,18 +162,28 @@ namespace SystemQMS.Services
                 query = query.Where(t => t.IssuanceTime <= filter.endDate);
             }
 
-            var tickets = query.Skip((filter.page - 1) * filter.pageSize).Take(filter.pageSize).ToList();
+            var tickets = query
+                .OrderByDescending(s => s.IssuanceTime)
+                .Skip((filter.page - 1) * filter.pageSize)
+                .Take(filter.pageSize)
+                .ToList();
 
             var ticketDtos = tickets.Select(t => new GetTicketDto
             {
                 id = t.SttId.ToString(),
                 ticketNumber = t.TicketNumber,
-                serviceName = t.Service.ServiceName,
+                serviceName = t.Service?.UnitId == unitId
+                    ? t.Service.ServiceName
+                    : "Dịch vụ không thuộc đơn vị",
                 issuedTime = t.IssuanceTime.ToString(),
                 usedTime = t.UseTime.ToString(),
                 status = t.Status,
-                staffName = t.Users.Name,
-                counterName = t.Counter.CounterName
+                staffName = t.Users?.UnitId == unitId
+                    ? t.Users.Name
+                    : "Tài khoản không thuộc đơn vị",
+                counterName = t.Counter?.UnitId == unitId
+                    ? t.Counter.CounterName
+                    : "Quầy không thuộc đơn vị"
             }).ToList();
 
             return new PageResultDto<GetTicketDto>

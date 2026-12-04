@@ -11,7 +11,7 @@ namespace SystemQMS.Services.Interface
 
         public PageResultDto<QueueTicketDto> GetCounterTickets(FilterQueueDto filter, int unitId, int counterId);
 
-        public List<HistoryItemResponse> GetCounterHistory(int counterId);
+        public List<HistoryItemResponse> GetCounterHistory(int counterId, int unitId);
 
         public QueueTicketDto CallTicket(int counterId, string sttId, int unitId);
         public List<QueueTicketDto> CallNext(int counterId, int count, int unitId);

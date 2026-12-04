@@ -8,15 +8,15 @@ namespace SystemQMS.Services.Interface
     public interface IDevSvc
     {
         public Device createDevice(CreateDeviceDto device, int unitId);
-        public Device updateDevice(int deviceId, UpdateDeviceDto device);
-        public Device updateDeviceStatus(string deviceId);
-        public DetailDevicesDto GetDevices(int deviceId);
+        public Device updateDevice(int deviceId, UpdateDeviceDto device, int unitId);
+        public Device updateDeviceStatus(string deviceId, int unitId);
+        public DetailDevicesDto GetDevices(int deviceId, int unitId);
 
-        public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice);
-        public Task<string> GenerateLoginCode(string deviceId);
+        public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice, int unitId);
+        public Task<string> GenerateLoginCode(string deviceId, int unitId);
         public Task<object> LoginCode(DeviceLoginDto dev);
 
-        public string DeleteDevice(DeleteDeviceDto devices);
-        public string UpdateVolumeDevices(UpdateVolumnDeviceDto updateVolumnDeviceDto);
+        public string DeleteDevice(DeleteDeviceDto devices, int unitId);
+        public string UpdateVolumeDevices(UpdateVolumnDeviceDto updateVolumnDeviceDto, int unitId);
     }
 }

@@ -22,32 +22,36 @@ namespace SystemQMS.Services
         }
 
         // CNT-01: danh sách quầy, lọc theo trạng thái + tìm kiếm
-        public PageResultDto<CounterResponse> GetCountersAsync(FilterCounterDto filter)
+        public PageResultDto<CounterResponse> GetCountersAsync(FilterCounterDto filter, int unitId)
         {
             var query = _context.Counters
-                .Include(c => c.Services)
-                .Include(d => d.Devices)
+                .Include(c => c.Services.Where(s => s.UnitId == unitId))
+                .Include(c => c.Devices.Where(d => d.UnitId == unitId))
+                .Where(c => c.UnitId == unitId)
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(filter.keyword))
             {
-                query = query.Where(c => c.CounterName.Contains(filter.keyword) || c.Devices.Any(d => d.DeviceName.Contains(filter.keyword)));
+                query = query.Where(c =>
+                    c.CounterName.Contains(filter.keyword) ||
+                    c.Devices.Any(d => d.UnitId == unitId && d.DeviceName.Contains(filter.keyword)));
             }
 
             if(!string.IsNullOrEmpty(filter.serviceName))
             {
-                query = query.Where(c => c.Services.Any(s => s.ServiceName == filter.serviceName));
+                query = query.Where(c => c.Services.Any(s =>
+                    s.UnitId == unitId && s.ServiceName == filter.serviceName));
             }
 
             if(!string.IsNullOrEmpty(filter.use))
             {
                 if (filter.use == "IN_USE")
                 {
-                    query = query.Where(c => c.Services.Any());
+                    query = query.Where(c => c.Services.Any(s => s.UnitId == unitId));
                 }
                 else if (filter.use == "FREE")
                 {
-                    query = query.Where(c => !c.Services.Any());
+                    query = query.Where(c => !c.Services.Any(s => s.UnitId == unitId));
                 }
             }
 
@@ -56,11 +60,6 @@ namespace SystemQMS.Services
 
             int page = Math.Max(1, filter.page); // Đảm bảo trang tối thiểu là 1
             int pageSize = Math.Max(1, filter.pageSize); // Đảm bảo kích thước trang tối thiểu là 1
-
-            // Tính tổng số trang
-            int totalPages = (int)Math.Ceiling(
-                (double)totalRecords / filter.pageSize
-            );
 
             // Lấy dữ liệu theo trang
             var counters = query
@@ -91,30 +90,50 @@ namespace SystemQMS.Services
                 items = data,
                 page = page,
                 pageSize = pageSize,
-                total = totalPages
+                total = totalRecords
             };
         }
 
+        public CounterResponse? GetCounterById(int id, int unitId)
+        {
+            var counter = _context.Counters
+                .AsNoTracking()
+                .Include(c => c.Services.Where(s => s.UnitId == unitId))
+                .Include(c => c.Devices.Where(d => d.UnitId == unitId))
+                .FirstOrDefault(c => c.Id == id && c.UnitId == unitId);
+
+            if (counter == null)
+                return null;
+
+            return new CounterResponse
+            {
+                id = counter.Id.ToString(),
+                name = counter.CounterName,
+                deviceCode = counter.Devices.FirstOrDefault()?.DeviceId,
+                inUse = counter.Status,
+                services = counter.Services.Select(s => s.ServiceName).ToList()
+            };
+        }
 
         // CNT-05 
-        public async Task DeleteCounterAsync(int id, CancellationToken ct = default)
+        public async Task DeleteCounterAsync(int id, int unitId, CancellationToken ct = default)
         {
             var counter = await _context.Counters
                 .Include(c => c.Services)
-                .FirstOrDefaultAsync(c => c.Id == id, ct);
+                .FirstOrDefaultAsync(c => c.Id == id && c.UnitId == unitId, ct);
             if (counter == null)
             {
                 _logger.LogWarning("Xóa quầy thất bại: không tìm thấy CounterId={CounterId}", id);
                 throw new KeyNotFoundException("Quầy không tồn tại");
             }
 
-            if (await _context.Tickets.AnyAsync(s => s.CounterId == id, ct))
+            if (await _context.Tickets.AnyAsync(s => s.CounterId == id && s.UnitId == unitId, ct))
             {
                 _logger.LogWarning("Xóa quầy thất bại: CounterId={CounterId} đã có phiếu gọi số", id);
                 throw new ArgumentException("Quầy đã có phiếu gọi số, không thể xóa");
             }
 
-            if (await _context.Users.AnyAsync(u => u.CounterId == id, ct))
+            if (await _context.Users.AnyAsync(u => u.CounterId == id && u.UnitId == unitId, ct))
             {
                 _logger.LogWarning("Xóa quầy thất bại: CounterId={CounterId} đã có cán bộ được gán", id);
                 throw new ArgumentException("Quầy đã có cán bộ được gán, không thể xóa");

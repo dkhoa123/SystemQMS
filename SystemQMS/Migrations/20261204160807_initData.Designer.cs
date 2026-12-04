@@ -12,7 +12,7 @@ using SystemQMS.Models;
 namespace SystemQMS.Migrations
 {
     [DbContext(typeof(MyDbContext))]
-    [Migration("20261204075656_initData")]
+    [Migration("20261204160807_initData")]
     partial class initData
     {
         /// <inheritdoc />

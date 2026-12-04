@@ -2,6 +2,7 @@
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.Review;
 using SystemQMS.ViewModels.ReviewDto;
+using SystemQMS.Extensions;
 
 
 namespace SystemQMS.Controllers
@@ -18,10 +19,12 @@ namespace SystemQMS.Controllers
         }
 
         [HttpGet("GetReviews")]
-        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
         public IActionResult GetReviews([FromQuery] FilterReviewDto filter)
         {
-            var result = _reviewSvc.GetReviews(filter);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = _reviewSvc.GetReviews(filter, unitId);
             return Ok(result);
         }
 
@@ -31,11 +34,11 @@ namespace SystemQMS.Controllers
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
         {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             var result = await _reviewSvc.GetAllAsync(
-                //unitId,
+                unitId,
                 keyword,
                 page,
                 pageSize);
@@ -46,32 +49,13 @@ namespace SystemQMS.Controllers
         [HttpGet("{id:int}")]
         public async Task<ActionResult<ReviewTemplateDetailDto>> GetById(int id)
         {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
-            var result = await _reviewSvc.GetByIdAsync(id
-                //unitId
-                );
+            var result = await _reviewSvc.GetByIdAsync(id, unitId);
 
             if (result == null)
                 return NotFound(new { message = "Không tìm thấy mẫu đánh giá." });
-
-            return Ok(result);
-        }
-
-
-        [HttpGet("active")]
-        public async Task<ActionResult<ReviewTemplateDetailDto>> GetActive()
-        {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
-
-            var result = await _reviewSvc.GetActiveAsync(
-                //unitId
-                );
-
-            if (result == null)
-                return NotFound(new { message = "Đơn vị chưa kích hoạt mẫu đánh giá." });
 
             return Ok(result);
         }
@@ -80,14 +64,12 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<ReviewTemplateDetailDto>> Create(
             [FromBody] SaveReviewTemplateRequest request)
         {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             try
             {
-                var result = await _reviewSvc.CreateAsync(request
-                    //unitId
-                    );
+                var result = await _reviewSvc.CreateAsync(request, unitId);
 
                 return CreatedAtAction(
                     nameof(GetById),
@@ -105,14 +87,12 @@ namespace SystemQMS.Controllers
             int id,
             [FromBody] SaveReviewTemplateRequest request)
         {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             try
             {
-                var result = await _reviewSvc.UpdateAsync(id, request
-                    //unitId
-                    );
+                var result = await _reviewSvc.UpdateAsync(id, request, unitId);
 
                 return Ok(result);
             }
@@ -129,14 +109,12 @@ namespace SystemQMS.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             try
             {
-                await _reviewSvc.DeleteAsync(id
-                    //unitId
-                    );
+                await _reviewSvc.DeleteAsync(id, unitId);
 
                 return Ok(new { message = "Xóa mẫu đánh giá thành công." });
             }
@@ -150,14 +128,12 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> DeleteMany(
             [FromBody] DeleteManyReviewTemplatesRequest request)
         {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             try
             {
-                await _reviewSvc.DeleteManyAsync(request.Ids
-                    //unitId
-                    );
+                await _reviewSvc.DeleteManyAsync(request.Ids, unitId);
 
                 return Ok(new { message = "Xóa các mẫu đánh giá thành công." });
             }
@@ -171,37 +147,5 @@ namespace SystemQMS.Controllers
             }
         }
 
-        [HttpPut("{id:int}/activate")]
-        public async Task<IActionResult> Activate(int id)
-        {
-            //if (!TryGetUnitId(out var unitId))
-            //    return BadRequest(new { message = "Không xác định được UnitId." });
-
-            try
-            {
-                await _reviewSvc.ActivateAsync(id
-                    //,unitId
-                    );
-
-                return Ok(new { message = "Kích hoạt mẫu đánh giá thành công." });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
-
-        private bool TryGetUnitId(out int unitId)
-        {
-            var unitIdClaim =
-                User.FindFirst("unitId")?.Value ??
-                User.FindFirst("UnitId")?.Value;
-
-            return int.TryParse(unitIdClaim, out unitId);
-        }
     }
 }

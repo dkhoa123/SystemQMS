@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.ScheduleDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
     [Route("api/schedules")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class SchedulesController : ControllerBase
     {
         private readonly IScheduleSvc _scheduleSvc;
@@ -20,9 +22,12 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<ServiceAvailabilityResponse>> CheckActive(
             int serviceId, CancellationToken ct)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                return Ok(await _scheduleSvc.CheckServiceAvailabilityAsync(serviceId, ct));
+                return Ok(await _scheduleSvc.CheckServiceAvailabilityAsync(serviceId, unitId, ct));
             }
             catch (KeyNotFoundException ex)
             {

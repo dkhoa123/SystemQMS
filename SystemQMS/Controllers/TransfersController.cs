@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.TransfersDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -21,9 +22,12 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<List<TransferResponse>>> CreateTransfer(
             int counterId, TransferRequest request, CancellationToken ct)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                return Ok(await _transferSvc.CreateTransferAsync(counterId, request, ct));
+                return Ok(await _transferSvc.CreateTransferAsync(counterId, request, unitId, ct));
             }
             catch (KeyNotFoundException ex)
             {
@@ -39,9 +43,12 @@ namespace SystemQMS.Controllers
         [HttpGet("/api/counters/{counterId}/transfers/pending")]
         public async Task<ActionResult<List<TransferResponse>>> GetPending(int counterId, CancellationToken ct)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                return Ok(await _transferSvc.GetPendingTransfersAsync(counterId, ct));
+                return Ok(await _transferSvc.GetPendingTransfersAsync(counterId, unitId, ct));
             }
             catch (KeyNotFoundException ex)
             {
@@ -54,9 +61,12 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<TransferResponse>> Action(
             int id, TransferActionRequest request, CancellationToken ct)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                return Ok(await _transferSvc.ActionAsync(id, request.action, ct));
+                return Ok(await _transferSvc.ActionAsync(id, request.action, unitId, ct));
             }
             catch (KeyNotFoundException ex)
             {

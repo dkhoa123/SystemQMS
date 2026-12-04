@@ -15,10 +15,11 @@ namespace SystemQMS.Services
             _context = context;
         }
 
-        public PageResultDto<ReviewDto> GetReviews(FilterReviewDto filter)
+        public PageResultDto<ReviewDto> GetReviews(FilterReviewDto filter, int unitId)
         {
             var query = _context.Evaluations
                 .Include(e => e.Counter)
+                .Where(e => e.UnitId == unitId)
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(filter.code))
@@ -78,7 +79,7 @@ namespace SystemQMS.Services
         }
 
         public async Task<ReviewTemplatePagedResult> GetAllAsync(
-        //int unitId,
+        int unitId,
         string? keyword,
         int page,
         int pageSize)
@@ -87,8 +88,8 @@ namespace SystemQMS.Services
             pageSize = Math.Clamp(pageSize, 1, 100);
 
             var query = _context.ReviewTemplates
-                .AsNoTracking();
-                //.Where(x => x.UnitId == unitId && !x.IsDeleted);
+                .AsNoTracking()
+                .Where(x => x.UnitId == unitId && !x.IsDeleted);
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
@@ -105,7 +106,7 @@ namespace SystemQMS.Services
 
             var activeId = await _context.UnitConfigs
                 .AsNoTracking()
-                //.Where(x => x.UnitId == unitId)
+                .Where(x => x.UnitId == unitId)
                 .Select(x => x.ActiveReviewTemplateId)
                 .FirstOrDefaultAsync();
 
@@ -138,8 +139,8 @@ namespace SystemQMS.Services
         }
 
         public async Task<ReviewTemplateDetailDto?> GetByIdAsync(
-            int id
-            //,int unitId
+            int id,
+            int unitId
             )
         {
             var template = await _context.ReviewTemplates
@@ -148,15 +149,13 @@ namespace SystemQMS.Services
                     .ThenInclude(q => q.Options)
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     !x.IsDeleted);
 
             if (template == null)
                 return null;
 
-            var activeId = await GetActiveTemplateIdAsync(
-                //unitId
-                );
+            var activeId = await GetActiveTemplateIdAsync(unitId);
 
             return MapDetail(template, activeId);
         }
@@ -165,27 +164,23 @@ namespace SystemQMS.Services
         // GET ACTIVE TEMPLATE
         // =========================================================
         public async Task<ReviewTemplateDetailDto?> GetActiveAsync(
-            //int unitId
+            int unitId
             )
         {
-            var activeId = await GetActiveTemplateIdAsync(
-                //unitId
-                );
+            var activeId = await GetActiveTemplateIdAsync(unitId);
 
             if (!activeId.HasValue)
                 return null;
 
-            return await GetByIdAsync(activeId.Value
-                //unitId
-                );
+            return await GetByIdAsync(activeId.Value, unitId);
         }
 
         // =========================================================
         // CREATE
         // =========================================================
         public async Task<ReviewTemplateDetailDto> CreateAsync(
-            SaveReviewTemplateRequest request
-            //int unitId
+            SaveReviewTemplateRequest request,
+            int unitId
             )
         {
             ValidateTemplateRequest(request);
@@ -194,7 +189,7 @@ namespace SystemQMS.Services
 
             var codeExists = await _context.ReviewTemplates
                 .AnyAsync(x =>
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     x.Code == code);
 
             if (codeExists)
@@ -208,7 +203,7 @@ namespace SystemQMS.Services
                 Code = code,
                 Name = request.Name.Trim(),
                 Content = request.Content.Trim(),
-                //UnitId = unitId,
+                UnitId = unitId,
                 CreatedAt = DateTimeOffset.UtcNow,
                 IsDeleted = false,
                 Questions = BuildQuestions(request.Questions)
@@ -218,9 +213,7 @@ namespace SystemQMS.Services
 
             await _context.SaveChangesAsync();
 
-            return MapDetail(template, await GetActiveTemplateIdAsync(
-                //unitId
-                ));
+            return MapDetail(template, await GetActiveTemplateIdAsync(unitId));
         }
 
         // =========================================================
@@ -228,8 +221,8 @@ namespace SystemQMS.Services
         // =========================================================
         public async Task<ReviewTemplateDetailDto> UpdateAsync(
             int id,
-            SaveReviewTemplateRequest request
-            //int unitId
+            SaveReviewTemplateRequest request,
+            int unitId
             )
         {
             ValidateTemplateRequest(request);
@@ -239,7 +232,7 @@ namespace SystemQMS.Services
                     .ThenInclude(q => q.Options)
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     !x.IsDeleted);
 
             if (template == null)
@@ -249,7 +242,7 @@ namespace SystemQMS.Services
 
             var codeExists = await _context.ReviewTemplates
                 .AnyAsync(x =>
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     x.Code == newCode &&
                     x.Id != id);
 
@@ -272,22 +265,18 @@ namespace SystemQMS.Services
 
             await _context.SaveChangesAsync();
 
-            return MapDetail(template, await GetActiveTemplateIdAsync(
-                //unitId
-                ));
+            return MapDetail(template, await GetActiveTemplateIdAsync(unitId));
         }
 
         // =========================================================
         // DELETE ONE - SOFT DELETE
         // =========================================================
-        public async Task DeleteAsync(int id
-            //int unitId
-            )
+        public async Task DeleteAsync(int id, int unitId)
         {
             var template = await _context.ReviewTemplates
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     !x.IsDeleted);
 
             if (template == null)
@@ -295,20 +284,15 @@ namespace SystemQMS.Services
 
             template.IsDeleted = true;
 
-            //var unitConfig = await _context.UnitConfigs
-            //    .FirstOrDefaultAsync(x => x.UnitId == unitId);
-
-            //if (unitConfig?.ActiveReviewTemplateId == id)
-            //{
-            //    unitConfig.ActiveReviewTemplateId = null;
-            //}
+            var unitConfig = await _context.UnitConfigs
+                .FirstOrDefaultAsync(x => x.UnitId == unitId);
+            if (unitConfig?.ActiveReviewTemplateId == id)
+                unitConfig.ActiveReviewTemplateId = null;
 
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteManyAsync(List<int> ids
-            //int unitId
-            )
+        public async Task DeleteManyAsync(List<int> ids, int unitId)
         {
             var uniqueIds = ids.Distinct().ToList();
 
@@ -319,7 +303,7 @@ namespace SystemQMS.Services
             var templates = await _context.ReviewTemplates
                 .Where(x =>
                     uniqueIds.Contains(x.Id) &&
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     !x.IsDeleted)
                 .ToListAsync();
 
@@ -334,14 +318,11 @@ namespace SystemQMS.Services
                 template.IsDeleted = true;
             }
 
-            //var unitConfig = await _context.UnitConfigs
-            //    .FirstOrDefaultAsync(x => x.UnitId == unitId);
-
-            //if (unitConfig?.ActiveReviewTemplateId is int activeId &&
-            //    uniqueIds.Contains(activeId))
-            //{
-            //    unitConfig.ActiveReviewTemplateId = null;
-            //}
+            var unitConfig = await _context.UnitConfigs
+                .FirstOrDefaultAsync(x => x.UnitId == unitId);
+            if (unitConfig?.ActiveReviewTemplateId is int activeId &&
+                uniqueIds.Contains(activeId))
+                unitConfig.ActiveReviewTemplateId = null;
 
             await _context.SaveChangesAsync();
         }
@@ -349,29 +330,23 @@ namespace SystemQMS.Services
         // =========================================================
         // ACTIVATE TEMPLATE
         // =========================================================
-        public async Task ActivateAsync(int id
-            //int unitId
-            )
+        public async Task ActivateAsync(int id, int unitId)
         {
             var template = await _context.ReviewTemplates
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
-                    //x.UnitId == unitId &&
+                    x.UnitId == unitId &&
                     !x.IsDeleted);
 
             if (template == null)
                 throw new KeyNotFoundException("Không tìm thấy mẫu đánh giá.");
 
-            //var unitConfig = await _context.UnitConfigs
-            //    .FirstOrDefaultAsync(x => x.UnitId == unitId);
+            var unitConfig = await _context.UnitConfigs
+                .FirstOrDefaultAsync(x => x.UnitId == unitId);
+            if (unitConfig == null)
+                throw new InvalidOperationException("Đơn vị chưa có cấu hình UnitConfig.");
 
-            //if (unitConfig == null)
-            //{
-            //    throw new InvalidOperationException(
-            //        "Đơn vị chưa có cấu hình UnitConfig.");
-            //}
-
-            //unitConfig.ActiveReviewTemplateId = id;
+            unitConfig.ActiveReviewTemplateId = id;
 
             await _context.SaveChangesAsync();
         }
@@ -380,13 +355,11 @@ namespace SystemQMS.Services
         // HELPERS
         // =========================================================
 
-        private async Task<int?> GetActiveTemplateIdAsync(
-            //int unitId
-            )
+        private async Task<int?> GetActiveTemplateIdAsync(int unitId)
         {
             return await _context.UnitConfigs
                 .AsNoTracking()
-                //.Where(x => x.UnitId == unitId)
+                .Where(x => x.UnitId == unitId)
                 .Select(x => x.ActiveReviewTemplateId)
                 .FirstOrDefaultAsync();
         }

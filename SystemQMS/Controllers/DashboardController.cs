@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services;
 using SystemQMS.Services.Interface;
+using SystemQMS.Extensions;
 using static SystemQMS.ViewModels.DashboardDto.DashboardDto;
 
 namespace SystemQMS.Controllers
@@ -17,21 +18,6 @@ namespace SystemQMS.Controllers
             this.dashboardSvc = dashboardSvc;
         }
 
-        // unitId luôn lấy từ token (SRS 6.2: phạm vi dữ liệu theo Phường kiểm tra ở tầng API).
-        // Claim "unitId" phải được phát hành lúc đăng nhập (ACC-01)
-        // hiện chưa có đăng nhập nên lấy unitId = 1 để test.
-        private bool TryGetUnitId(out int unitId)
-        {
-            var raw = User.FindFirst("unitId")?.Value;
-
-            if (int.TryParse(raw, out unitId))
-                return true;
-
-            // Tạm thời dùng unitId = 1 để test
-            unitId = 1;
-            return true;
-        }
-
         // ---------------- DSH-01 ----------------
         [HttpGet("tickets/issued")]
         public async Task<ActionResult<TicketSummaryDto>> TicketSummary(
@@ -43,7 +29,7 @@ namespace SystemQMS.Controllers
             try
             {
                 // Lấy unitId từ tài khoản đang đăng nhập
-                if (!TryGetUnitId(out var unitId))
+                if (!User.TryGetUnitId(out var unitId))
                 {
                     return Unauthorized(
                         "Không xác định được đơn vị của tài khoản."
@@ -88,15 +74,18 @@ namespace SystemQMS.Controllers
         [HttpGet("tickets/status")]
         public async Task<ActionResult<TicketStatusDonutDto>> TicketStatus()
         {
-            return Ok(await dashboardSvc.GetTicketStatusAsync());
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized("Không tìm thấy đơn vị trong token.");
+            return Ok(await dashboardSvc.GetTicketStatusAsync(unitId));
         }
 
         // ---------------- DSH-04 ----------------
         [HttpGet("counters-services/summary")]
         public async Task<ActionResult<CounterServiceSummaryDto>> CounterServiceSummary()
         {
-
-            return Ok(await dashboardSvc.GetCounterServiceSummaryAsync());
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized("Không tìm thấy đơn vị trong token.");
+            return Ok(await dashboardSvc.GetCounterServiceSummaryAsync(unitId));
         }
 
         // ---------------- DSH-06 ----------------
@@ -107,6 +96,8 @@ namespace SystemQMS.Controllers
         {
             try
             {
+                if (!User.TryGetUnitId(out var unitId))
+                    return Unauthorized("Không tìm thấy đơn vị trong token.");
 
                 // Chuyển string thành enum
                 if (!Enum.TryParse<StatisticsFilter>(
@@ -131,7 +122,7 @@ namespace SystemQMS.Controllers
                 var date = fromDate ?? currentTime;
 
                 var result = await dashboardSvc.GetTicketsByServiceAsync(
-                    //unitId,
+                    unitId,
                     parsedFilter,
                     date
                 );
@@ -148,7 +139,9 @@ namespace SystemQMS.Controllers
         [HttpGet("tickets/trend")]
         public async Task<ActionResult> TicketTrend()
         {
-            return Ok(await dashboardSvc.GetTicketTrendAsync());
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized("Không tìm thấy đơn vị trong token.");
+            return Ok(await dashboardSvc.GetTicketTrendAsync(unitId));
         }
 
         [HttpGet("services/statistics")]
@@ -156,8 +149,11 @@ namespace SystemQMS.Controllers
         {
             try
             {
+                if (!User.TryGetUnitId(out var unitId))
+                    return Unauthorized("Không tìm thấy đơn vị trong token.");
+
                 var result = await dashboardSvc.GetServiceStatisticsAsync(
-                    //unitId.Value,
+                    unitId
                 );
 
                 return Ok(new

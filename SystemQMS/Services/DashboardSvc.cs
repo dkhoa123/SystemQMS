@@ -328,9 +328,9 @@ namespace SystemQMS.Services
         // ----------------------------------------------------------------
         // DSH-02
         // ----------------------------------------------------------------
-        public async Task<TicketStatusDonutDto> GetTicketStatusAsync()
+        public async Task<TicketStatusDonutDto> GetTicketStatusAsync(int unitId)
         {
-            var rows = _context.Tickets.AsQueryable();
+            var rows = _context.Tickets.Where(s => s.UnitId == unitId);
                 
 
             return new TicketStatusDonutDto
@@ -346,20 +346,20 @@ namespace SystemQMS.Services
         // ----------------------------------------------------------------
         // DSH-04
         // ----------------------------------------------------------------
-        public async Task<CounterServiceSummaryDto> GetCounterServiceSummaryAsync()
+        public async Task<CounterServiceSummaryDto> GetCounterServiceSummaryAsync(int unitId)
         {
             return new CounterServiceSummaryDto
             {
-                totalDevices = await _context.Devices.CountAsync(),
-                totalServices = await _context.Services.CountAsync(),
-                totalTickets = await _context.Tickets.CountAsync(),
-                statusDeviceActive = await _context.Devices.CountAsync(d => d.StatusActive == "AVAILABLE"),
-                statusDeviceInactive = await _context.Devices.CountAsync(d => d.StatusActive == "UNAVAILABLE"),
-                statusServiceActive = await _context.Services.CountAsync(s => s.IsActive == true),
-                statusServiceInactive = await _context.Services.CountAsync(s => s.IsActive == false),
-                statusTicketIssued = await _context.Tickets.CountAsync(s => s.Status == "Completed"),
-                statusTicketUsed = await _context.Tickets.CountAsync(s => s.Status == "Used"),
-                statusTicketSkipped = await _context.Tickets.CountAsync(s => s.Status == "Skipped"),
+                totalDevices = await _context.Devices.CountAsync(d => d.UnitId == unitId),
+                totalServices = await _context.Services.CountAsync(s => s.UnitId == unitId),
+                totalTickets = await _context.Tickets.CountAsync(s => s.UnitId == unitId),
+                statusDeviceActive = await _context.Devices.CountAsync(d => d.UnitId == unitId && d.StatusActive == "AVAILABLE"),
+                statusDeviceInactive = await _context.Devices.CountAsync(d => d.UnitId == unitId && d.StatusActive == "UNAVAILABLE"),
+                statusServiceActive = await _context.Services.CountAsync(s => s.UnitId == unitId && s.IsActive == true),
+                statusServiceInactive = await _context.Services.CountAsync(s => s.UnitId == unitId && s.IsActive == false),
+                statusTicketIssued = await _context.Tickets.CountAsync(s => s.UnitId == unitId && s.Status == "Completed"),
+                statusTicketUsed = await _context.Tickets.CountAsync(s => s.UnitId == unitId && s.Status == "Used"),
+                statusTicketSkipped = await _context.Tickets.CountAsync(s => s.UnitId == unitId && s.Status == "Skipped"),
             };
         }
 
@@ -367,7 +367,7 @@ namespace SystemQMS.Services
         // DSH-06: Thống kê STT cấp theo dịch vụ
         // ----------------------------------------------------------------
         public async Task<List<ServiceBarPointDto>> GetTicketsByServiceAsync(
-            //int unitId,
+            int unitId,
             StatisticsFilter filter,
             DateTime fromDate)
         {
@@ -424,7 +424,7 @@ namespace SystemQMS.Services
             var result = await _context.Tickets
                 .AsNoTracking()
                 .Where(s =>
-                    //s.UnitId == unitId &&
+                    s.UnitId == unitId &&
                     s.IssuanceTime >= startUtc &&
                     s.IssuanceTime < endUtc)
                 .GroupBy(s => new
@@ -457,7 +457,7 @@ namespace SystemQMS.Services
                 2
             );
         }
-        public async Task<TrendPointDto> GetTicketTrendAsync()
+        public async Task<TrendPointDto> GetTicketTrendAsync(int unitId)
         {
             var now = DateTimeOffset.UtcNow;
 
@@ -472,7 +472,7 @@ namespace SystemQMS.Services
             // Query dữ liệu kỳ hiện tại
             var currentQuery = _context.Tickets
                 .Where(s =>
-                    //s.UnitId == unitId &&
+                    s.UnitId == unitId &&
                     s.IssuanceTime >= currentFrom &&
                     s.IssuanceTime < currentTo
                 );
@@ -480,7 +480,7 @@ namespace SystemQMS.Services
             // Query dữ liệu kỳ trước
             var previousQuery = _context.Tickets
                 .Where(s =>
-                    //s.UnitId == unitId &&
+                    s.UnitId == unitId &&
                     s.IssuanceTime >= previousFrom &&
                     s.IssuanceTime < previousTo
                 );
@@ -528,12 +528,12 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<DashboardServiceStatisticsDto> GetServiceStatisticsAsync()
+        public async Task<DashboardServiceStatisticsDto> GetServiceStatisticsAsync(int unitId)
         {
             // 1. Điểm đánh giá trung bình theo dịch vụ
             var ratingBars = await _context.Evaluations
                 .AsNoTracking()
-                //.Where(e => e.unitId == unitId)
+                .Where(e => e.UnitId == unitId)
                 .GroupBy(e => new
                 {
                     e.ServiceId,
@@ -561,7 +561,7 @@ namespace SystemQMS.Services
             var serviceRatios = await _context.Tickets
                 .AsNoTracking()
                 .Where(s =>
-                    //s.unitId == unitId &&
+                    s.UnitId == unitId &&
                     s.Status == "Used"
                 )
                 .GroupBy(s => new

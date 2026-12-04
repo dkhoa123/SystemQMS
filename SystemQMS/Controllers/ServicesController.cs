@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.ServiceDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -22,7 +23,10 @@ namespace SystemQMS.Controllers
         [HttpGet("getAllServices")]
         public async Task<IActionResult> GetServices([FromQuery] FilterServiceDto filter)
         {
-            var result = await _serviceSvc.GetAllServicesAsync(filter);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _serviceSvc.GetAllServicesAsync(filter, unitId);
             return Ok(result);
         }
 
@@ -31,7 +35,10 @@ namespace SystemQMS.Controllers
 
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetServiceById(int id){
-            var result = await _serviceSvc.GetServiceByIdAsync(id);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _serviceSvc.GetServiceByIdAsync(id, unitId);
             if (result == null)
             {
                 return NotFound(new { message = $"Không tìm thấy dịch vụ có ID = {id}" });
@@ -42,7 +49,10 @@ namespace SystemQMS.Controllers
         [HttpGet("{id:int}/history")]
         public async Task<IActionResult> GetServiceHistory(int id, [FromQuery] FilterServiceDto filter)
         {
-            var result = await _serviceSvc.GetServiceByIdAsync(id, filter);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _serviceSvc.GetServiceByIdAsync(id, filter, unitId);
             return Ok(result);
         }
 
@@ -52,12 +62,10 @@ namespace SystemQMS.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> CreateService([FromBody] CreateServiceDto dto)
         {
-            //var unitIdClaim = User.FindFirst("unitId")?.Value;
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
-            //if (!int.TryParse(unitIdClaim, out var unitId))
-            //    return Unauthorized("Không tìm thấy thông tin đơn vị trong tài khoản.");
-
-            var result = await _serviceSvc.CreateServiceAsync( 1, dto);
+            var result = await _serviceSvc.CreateServiceAsync(unitId, dto);
 
             return Ok(result);
         }
@@ -68,7 +76,10 @@ namespace SystemQMS.Controllers
         [HttpPut("{id:int}/edit")]
         public async Task<IActionResult> UpdateService(int id,[FromBody] UpdateServiceDto dto)
         {
-            var result = await _serviceSvc.UpdateServiceAsync(id, dto);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _serviceSvc.UpdateServiceAsync(id, dto, unitId);
             return Ok(result);
         }
 
@@ -77,7 +88,10 @@ namespace SystemQMS.Controllers
         [HttpDelete("delete")]
         public async Task<IActionResult> DeleteService([FromBody] DeleteServiceDto dto)
         {
-            var result = await _serviceSvc.DeleteServiceAsync(dto);
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _serviceSvc.DeleteServiceAsync(dto, unitId);
             if (!result.Success)
             {
                 return BadRequest(new { message = result.Message });

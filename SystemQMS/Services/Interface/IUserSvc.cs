@@ -13,12 +13,12 @@ namespace SystemQMS.Services.Interface
         public string DeleteUser(int id);
 
         // Thêm mới các hàm mới cho Quản lý tài khoản 
-        Task<PageResultDto<UserItemDto>> GetPagedUsersAsync(UserQueryDto query);
-        Task<UserItemDto> GetUserDetailAsync(int id);
-        Task<UserItemDto> CreateUserAsync(CreateUserDto dto);
-        Task<UserItemDto> UpdateUserAccountAsync(int id, UpdateUserDto dto);
-        Task ChangePasswordAsync(int id, ChangeUserPasswordDto dto);
-        Task DeleteUsersAsync(List<int> ids);
+        Task<PageResultDto<UserItemDto>> GetPagedUsersAsync(UserQueryDto query, int unitId);
+        Task<UserItemDto> GetUserDetailAsync(int id, int unitId);
+        Task<UserItemDto> CreateUserAsync(CreateUserDto dto, int unitId);
+        Task<UserItemDto> UpdateUserAccountAsync(int id, UpdateUserDto dto, int unitId);
+        Task ChangePasswordAsync(int id, ChangeUserPasswordDto dto, int unitId);
+        Task DeleteUsersAsync(List<int> ids, int unitId);
 
     }
 }

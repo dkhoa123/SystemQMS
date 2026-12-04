@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.DevicesDto;
+using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
@@ -18,8 +19,11 @@ namespace SystemQMS.Controllers
         }
 
         [HttpPost("create")]
-        public IActionResult CreateDevice([FromBody] CreateDeviceDto device, [FromQuery] int unitId)
+        public IActionResult CreateDevice([FromBody] CreateDeviceDto device)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
                 _devService.createDevice(device, unitId);
@@ -34,9 +38,12 @@ namespace SystemQMS.Controllers
         [HttpPut("updateStatus/{deviceId}")]
         public IActionResult UpdateDeviceStatus(string deviceId)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                _devService.updateDeviceStatus(deviceId);
+                _devService.updateDeviceStatus(deviceId, unitId);
                 return Ok();
             }
             catch (Exception ex)
@@ -47,9 +54,12 @@ namespace SystemQMS.Controllers
         [HttpPut("update/{deviceId}")]
         public IActionResult UpdateDevice(int deviceId, [FromBody] UpdateDeviceDto device)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                _devService.updateDevice(deviceId, device);
+                _devService.updateDevice(deviceId, device, unitId);
                 return Ok(device);
             }
             catch (Exception ex)
@@ -61,9 +71,12 @@ namespace SystemQMS.Controllers
         [HttpGet("get/{deviceId}")]
         public IActionResult GetDevice(int deviceId)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var device = _devService.GetDevices(deviceId);
+                var device = _devService.GetDevices(deviceId, unitId);
                 return Ok(device);
             }
             catch (Exception ex)
@@ -75,9 +88,12 @@ namespace SystemQMS.Controllers
         [HttpGet("getAll")]
         public IActionResult GetAllDevices([FromQuery] FilterDeviceDto filterDevice)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var devices = _devService.GetAllDevices(filterDevice);
+                var devices = _devService.GetAllDevices(filterDevice, unitId);
                 return Ok(devices);
             }
             catch (Exception ex)
@@ -89,9 +105,12 @@ namespace SystemQMS.Controllers
         [HttpPost("generate-code/{deviceId}")]
         public async Task<IActionResult> GenerateCode(string deviceId)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var code = await _devService.GenerateLoginCode(deviceId);
+                var code = await _devService.GenerateLoginCode(deviceId, unitId);
 
                 return Ok(new
                 {
@@ -125,9 +144,12 @@ namespace SystemQMS.Controllers
         [HttpDelete("delete")]
         public IActionResult DeleteDevice([FromBody] DeleteDeviceDto devices)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var result = _devService.DeleteDevice(devices);
+                var result = _devService.DeleteDevice(devices, unitId);
                 return Ok(result);
             }
             catch (Exception ex)
@@ -139,9 +161,12 @@ namespace SystemQMS.Controllers
         [HttpPut("update-volume")]
         public IActionResult UpdateVolumeDevices([FromBody] UpdateVolumnDeviceDto updateVolumnDeviceDto)
         {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
             try
             {
-                var result = _devService.UpdateVolumeDevices(updateVolumnDeviceDto);
+                var result = _devService.UpdateVolumeDevices(updateVolumnDeviceDto, unitId);
                 return Ok(result);
             }
             catch (Exception ex)
