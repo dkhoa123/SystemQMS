@@ -1,18 +1,40 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using MQTTnet;
+using System.Text;
 using SystemQMS.Models;
 using SystemQMS.Services;
 using SystemQMS.Services.Interface;
 using SystemQMS.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
-// Add services to the container.
 IConfiguration configuration = new ConfigurationBuilder().SetBasePath(
     Directory.GetCurrentDirectory()).AddJsonFile("appsettings.json").Build();
 builder.Services.AddDbContext<MyDbContext>(options =>
     options.UseNpgsql(configuration.GetConnectionString("ConnectionDb")));
 
+
+var jwtKey = configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+    throw new InvalidOperationException("Missing configuration value: Jwt:Key");
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
 
@@ -76,17 +98,6 @@ builder.Services.AddCors(opt =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll",
-        policy =>
-        {
-            policy.WithOrigins("http://localhost:3000", "http://localhost:7058") // Thêm port Frontend của bạn
-                  .AllowAnyHeader()
-                  .AllowAnyMethod();
-        });
-});
-
 var app = builder.Build();
 app.UseStaticFiles();
 app.UseCors("ReactPolicy");
@@ -100,8 +111,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseCors("AllowAll");
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseStaticFiles();

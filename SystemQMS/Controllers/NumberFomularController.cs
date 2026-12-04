@@ -1,12 +1,15 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Data;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
+using SystemQMS.ViewModels.TicketRuleDto;
 
 namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class NumberFomularController : ControllerBase
     {
         private INumberFomularSvc _number;
@@ -15,79 +18,64 @@ namespace SystemQMS.Controllers
             _number = number;
         }
 
-        [HttpPost]
-        public IActionResult AddNew([FromBody] NumberFomular numberFomular)
-        {
-            if (numberFomular == null)
-            {
-                return BadRequest("Dữ liệu không hợp lệ");
+        //private int? GetUnitId()
+        //{
+        //    var claim =
+        //        User.FindFirst("unitId") ??
+        //        User.FindFirst("UnitId");
 
+        //    return int.TryParse(claim?.Value, out var unitId)
+        //        ? unitId
+        //        : null;
+        //}
+
+        [HttpGet("ticket-rules/get")]
+        public async Task<IActionResult> GetRules()
+        {
+            var unitId = 1;
+
+            if (unitId == null)
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            var result = await _number.GetRulesAsync(unitId);
+
+            return Ok( result);
+        }
+
+        [HttpPut("ticket-rules/update")]
+        public async Task<IActionResult> UpdateRules(
+            [FromBody] UpdateTicketRulesRequestDto request)
+        {
+            var unitId = 1;
+
+            if (unitId == null)
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            try
+            {
+                var result = await _number.UpdateRulesAsync(
+                    unitId,
+                    request
+                );
+
+                return Ok(result);
             }
-            if (numberFomular.StartNumber < 0 || numberFomular.EndNumber < numberFomular.StartNumber)
+            catch (ArgumentException ex)
             {
-                return BadRequest("Phạm vi không hợp lệ");
-
+                return BadRequest(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
-            return Ok(new { NotificationStatus = _number.AddNew(numberFomular) });
-        }
-
-        [HttpGet("All")]
-        public IActionResult GetNumberFomuilar()
-        {
-            return Ok(_number.GetNumberFomular());
-        }
-
-        [HttpPut]
-        public IActionResult Update(int id, NumberFomular numberFomular)
-        {
-            if (id != numberFomular.Id)
-                return BadRequest("ID không hợp lệ");
-            var result = _number.Update(numberFomular);
-            if (result == null)
-                return NotFound("Không tìm thấy quy tắc cấp số");
-            return Ok("Cập nhật thành công");
-        }
-
-        [HttpGet("Preview/{serviceId}")]
-        // 
-        public IActionResult Preview(int serviceId)
-        {
-            // kiem tra dich vu, tao mau
-            var result = _number.Preview(serviceId);
-            // kiem tra qts
-            if(result == null)
+            catch (InvalidOperationException ex)
             {
-                return NotFound("Dịch vụ chưa có quy tắc cấp số.");
+                return Conflict(new
+                {
+                    success = false,
+                    message = ex.Message
+                });
             }
-            return Ok(new
-            {
-                ServiceId = serviceId,
-                PreviewNumber = result
-            });
         }
-
-        [HttpPost("covert-to-shared")]
-        public async Task<IActionResult> ConvertToShared([FromBody] List<int> serviceIds)
-        {
-            if (serviceIds == null || serviceIds.Count == 0)
-                return BadRequest("Danh sách dịch vụ không được rỗng .");
-            var result = await _number.ConvertToShared(serviceIds);
-            if (!result)
-                return BadRequest("Không thể chuyển đổi.Hãy kiểm tra quy tắc cấp số và chế độ hiện tại.");
-            return Ok("Chuyển sang chế độ thành công");
-
-        }
-
-
-        [HttpPost("reset")]
-        public IActionResult Reset(int id)
-        {
-            var result = _number.ReSet(id);
-            if (result == null)
-                return BadRequest("Reset thất bại");
-            return Ok("Reset thành công");
-        }
-
-
     }
 }

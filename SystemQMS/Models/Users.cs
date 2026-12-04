@@ -23,7 +23,7 @@ namespace SystemQMS.Models
         public int RoleId { get; set; }
         public byte[]? Avatar { get; set; }
         public bool IsActive { get; set; }
-        public int CounterId { get; set; }
+        public int? CounterId { get; set; }
 
         [ForeignKey("RoleId")]
         public virtual Roles? Role { get; set; }

@@ -10,6 +10,7 @@ namespace SystemQMS.Controllers
     [Route("api/web-configs")]
     [ApiController]
     //[Authorize]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class WebConfigController : ControllerBase
     {
         private readonly IWebConfigSvc _webConfigService;

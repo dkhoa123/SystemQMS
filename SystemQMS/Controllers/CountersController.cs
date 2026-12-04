@@ -8,6 +8,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class CountersController : ControllerBase
     {
         private readonly ICounterSvc _counterSvc;

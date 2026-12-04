@@ -7,6 +7,7 @@ namespace SystemQMS.Controllers
     [ApiController]
     [Route("api/notifications")]
     // [Authorize]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class NotificationController : ControllerBase
     {
         private readonly INotificationSvc _notificationSvc;

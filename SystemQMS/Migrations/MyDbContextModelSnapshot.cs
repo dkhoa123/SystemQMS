@@ -589,6 +589,9 @@ namespace SystemQMS.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("CurrentNumber")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("DailyEndNumber")
                         .HasColumnType("integer");
 
@@ -597,29 +600,31 @@ namespace SystemQMS.Migrations
 
                     b.Property<string>("FirstName")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<bool>("IsDailyLimitEnabled")
                         .HasColumnType("boolean");
 
                     b.Property<string>("LastName")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<DateTimeOffset>("LimitDay")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("NumberType")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("text");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("SequenceMode")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasColumnType("text");
 
                     b.Property<int>("ServiceId")
                         .HasColumnType("integer");
@@ -951,6 +956,58 @@ namespace SystemQMS.Migrations
                     b.ToTable("Ticket");
                 });
 
+            modelBuilder.Entity("SystemQMS.Models.TicketNumberSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CustomPrefix")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("PrefixMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("RangeMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("SystemCurrentNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SystemEndNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SystemStartNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UnitId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("UseServiceCode")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitId")
+                        .IsUnique();
+
+                    b.ToTable("TicketNumberSettings", (string)null);
+                });
+
             modelBuilder.Entity("SystemQMS.Models.Tickets", b =>
                 {
                     b.Property<string>("SttId")
@@ -1145,8 +1202,6 @@ namespace SystemQMS.Migrations
 
                     b.HasIndex("ActiveReviewTemplateId");
 
-
-
                     b.HasIndex("UnitId")
                         .IsUnique();
 
@@ -1164,7 +1219,7 @@ namespace SystemQMS.Migrations
                     b.Property<byte[]>("Avatar")
                         .HasColumnType("bytea");
 
-                    b.Property<int>("CounterId")
+                    b.Property<int?>("CounterId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Email")
@@ -1574,6 +1629,15 @@ namespace SystemQMS.Migrations
                     b.Navigation("Service");
                 });
 
+            modelBuilder.Entity("SystemQMS.Models.TicketNumberSetting", b =>
+                {
+                    b.HasOne("SystemQMS.Models.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SystemQMS.Models.Tickets", b =>
                 {
                     b.HasOne("SystemQMS.Models.Counter", "Counter")
@@ -1639,8 +1703,7 @@ namespace SystemQMS.Migrations
                     b.HasOne("SystemQMS.Models.Counter", "Counter")
                         .WithMany("Users")
                         .HasForeignKey("CounterId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SystemQMS.Models.Roles", "Role")
                         .WithMany("Users")

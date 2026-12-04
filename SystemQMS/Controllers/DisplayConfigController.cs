@@ -5,6 +5,7 @@ using SystemQMS.ViewModels.AudioDto;
 
 [ApiController]
 [Route("alta-api/api/configs/display")]
+[Microsoft.AspNetCore.Authorization.Authorize]
 public class DisplayConfigController : ControllerBase
 {
     private readonly IConfigSvc _configService;
@@ -59,6 +60,7 @@ public class DisplayConfigController : ControllerBase
 
 [ApiController]
 [Route("api/v1/configs/audio")]
+[Microsoft.AspNetCore.Authorization.Authorize]
 public class AudioConfigController : ControllerBase
 {
     private readonly IConfigSvc _configService;

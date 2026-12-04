@@ -52,8 +52,6 @@ namespace SystemQMS.Services
                 NumberPhone = users.numberPhone,
                 RoleId = users.roleId,
                 IsActive = true,
-                CounterId = 1,
-                UnitId = 1
             };
 
             // hash password
@@ -76,6 +74,7 @@ namespace SystemQMS.Services
             {
                 new Claim("UserId", user.UserId.ToString()),
                 new Claim("Username", user.Username ?? string.Empty),
+                new Claim("Name", user.Name ?? user.Username ?? string.Empty),
                 new Claim("UnitId", user.UnitId.ToString()),
                 new Claim("RoleId", user.RoleId.ToString()),
             };
@@ -87,15 +86,22 @@ namespace SystemQMS.Services
         }
         public ResponceToken Login(LoginDto users)
         {
-            var user = _context.Users.FirstOrDefault(x => x.Username == users.userName);
-            if (user == null)
+            if (users == null ||
+                string.IsNullOrWhiteSpace(users.userName) ||
+                string.IsNullOrEmpty(users.password))
             {
-                throw new Exception("username does not exist");
+                throw new UnauthorizedAccessException("Invalid username or password.");
             }
+
+            var user = _context.Users.FirstOrDefault(
+                x => x.Username == users.userName.Trim());
+            if (user == null || !user.IsActive || string.IsNullOrEmpty(user.Password))
+                throw new UnauthorizedAccessException("Invalid username or password.");
+
             var result = _passwordHasher.VerifyHashedPassword(user, user.Password, users.password);
             if (result == PasswordVerificationResult.Failed)
             {
-                throw new Exception("Invalid username or password");
+                throw new UnauthorizedAccessException("Invalid username or password.");
             }
             var token = CreateToken(string.Empty, user);
             return new ResponceToken { Token = token };

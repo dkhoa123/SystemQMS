@@ -6,6 +6,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/Counters/{counterId}/queue")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class QueueController : ControllerBase
     {
         private readonly IQueueSvc _queueSvc;

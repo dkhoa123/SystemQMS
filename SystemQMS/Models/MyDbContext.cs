@@ -16,6 +16,7 @@ namespace SystemQMS.Models
         public DbSet<Service> Services { get; set; }
         public DbSet<Device> Devices { get; set; }
         public DbSet<NumberFomular> NumberFomulars { get; set; }
+        public DbSet<TicketNumberSetting> TicketNumberSettings { get; set; }
         public DbSet<SheduleActive> Shedules { get; set; }
         public DbSet<Unit> Units { get; set; }
         public DbSet<Booking> Bookings { get; set; }
@@ -139,6 +140,30 @@ namespace SystemQMS.Models
                 .HasOne(nf => nf.Service)
                 .WithMany(s => s.NumberFomulars)
                 .HasForeignKey(nf => nf.ServiceId);
+
+            modelBuilder.Entity<TicketNumberSetting>(entity =>
+            {
+                entity.ToTable("TicketNumberSettings");
+
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => x.UnitId)
+                    .IsUnique();
+
+                entity.Property(x => x.PrefixMode)
+                    .HasMaxLength(20);
+
+                entity.Property(x => x.CustomPrefix)
+                    .HasMaxLength(20);
+
+                entity.Property(x => x.RangeMode)
+                    .HasMaxLength(20);
+
+                entity.HasOne<Unit>()
+                    .WithMany()
+                    .HasForeignKey(x => x.UnitId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
 
             modelBuilder.Entity<SheduleActive>()
                 .HasOne(sa => sa.Service)

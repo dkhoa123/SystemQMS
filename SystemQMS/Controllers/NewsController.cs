@@ -9,6 +9,7 @@ namespace SystemQMS.Controllers
     [Route("api/[controller]")]
     [ApiController]
     //[Authorize]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class NewsController : ControllerBase
     {
         private readonly INewsSvc _newsSvc;

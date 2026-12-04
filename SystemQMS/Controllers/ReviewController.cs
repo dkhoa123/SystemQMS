@@ -8,6 +8,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class ReviewController : ControllerBase
     {
         private IReviewSvc _reviewSvc;
@@ -17,6 +18,7 @@ namespace SystemQMS.Controllers
         }
 
         [HttpGet("GetReviews")]
+        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
         public IActionResult GetReviews([FromQuery] FilterReviewDto filter)
         {
             var result = _reviewSvc.GetReviews(filter);

@@ -20,11 +20,20 @@ namespace SystemQMS.Services
             string subject,
             string body)
         {
+            var senderEmail = _configuration["SendMailsGoogle:senderMail"];
+            var senderPassword = _configuration["SendMailsGoogle:passwordSender"];
+            if (string.IsNullOrWhiteSpace(senderEmail) ||
+                string.IsNullOrWhiteSpace(senderPassword))
+            {
+                throw new InvalidOperationException(
+                    "Email sender credentials are not configured. Set SendMailsGoogle:senderMail and SendMailsGoogle:passwordSender.");
+            }
+
             var email = new MimeMessage();
 
             email.From.Add(new MailboxAddress(
                 "SystemQMS",
-                _configuration["SendMailsGoogle:senderMail"]
+                senderEmail
             ));
 
             email.To.Add(MailboxAddress.Parse(to));
@@ -44,8 +53,8 @@ namespace SystemQMS.Services
             );
 
             await smtp.AuthenticateAsync(
-                _configuration["SendMailsGoogle:senderMail"],
-                _configuration["SendMailsGoogle:passwordSender"]
+                senderEmail,
+                senderPassword
             );
 
             await smtp.SendAsync(email);

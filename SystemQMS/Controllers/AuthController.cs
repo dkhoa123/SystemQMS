@@ -7,6 +7,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public class AuthController : ControllerBase
     {
         private readonly IAuthSvc _authSvc;
@@ -25,8 +26,15 @@ namespace SystemQMS.Controllers
         [HttpPost("login")]
         public IActionResult Login([FromBody] LoginDto users)
         {
-            var result = _authSvc.Login(users);
-            return Ok(result);
+            try
+            {
+                var result = _authSvc.Login(users);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
         }
 
         [HttpPost("logout")]

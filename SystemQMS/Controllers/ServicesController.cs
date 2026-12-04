@@ -6,6 +6,7 @@ namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class ServicesController : ControllerBase
     {
         private readonly IServiceSvc _serviceSvc;

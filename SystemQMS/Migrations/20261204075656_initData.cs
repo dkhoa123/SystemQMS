@@ -179,6 +179,30 @@ namespace SystemQMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "ReviewTemplates",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Code = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Content = table.Column<string>(type: "text", nullable: false),
+                    UnitId = table.Column<int>(type: "integer", nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReviewTemplates", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ReviewTemplates_Units_UnitId",
+                        column: x => x.UnitId,
+                        principalTable: "Units",
+                        principalColumn: "UnitId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Services",
                 columns: table => new
                 {
@@ -208,6 +232,34 @@ namespace SystemQMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "TicketNumberSettings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UnitId = table.Column<int>(type: "integer", nullable: false),
+                    PrefixMode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    CustomPrefix = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    UseServiceCode = table.Column<bool>(type: "boolean", nullable: false),
+                    RangeMode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    SystemStartNumber = table.Column<int>(type: "integer", nullable: false),
+                    SystemEndNumber = table.Column<int>(type: "integer", nullable: false),
+                    SystemCurrentNumber = table.Column<int>(type: "integer", nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TicketNumberSettings", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_TicketNumberSettings_Units_UnitId",
+                        column: x => x.UnitId,
+                        principalTable: "Units",
+                        principalColumn: "UnitId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Users",
                 columns: table => new
                 {
@@ -222,7 +274,7 @@ namespace SystemQMS.Migrations
                     RoleId = table.Column<int>(type: "integer", nullable: false),
                     Avatar = table.Column<byte[]>(type: "bytea", nullable: true),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false),
-                    CounterId = table.Column<int>(type: "integer", nullable: false)
+                    CounterId = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -272,6 +324,55 @@ namespace SystemQMS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Histories",
+                columns: table => new
+                {
+                    NotiId = table.Column<int>(type: "integer", nullable: false),
+                    GuestId = table.Column<int>(type: "integer", nullable: false),
+                    Status = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Histories", x => new { x.NotiId, x.GuestId });
+                    table.ForeignKey(
+                        name: "FK_Histories_Guests_GuestId",
+                        column: x => x.GuestId,
+                        principalTable: "Guests",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Histories_Notifications_NotiId",
+                        column: x => x.NotiId,
+                        principalTable: "Notifications",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ReviewTemplateQuestions",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    ReviewTemplateId = table.Column<int>(type: "integer", nullable: false),
+                    Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    Type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Required = table.Column<bool>(type: "boolean", nullable: false),
+                    AllowOther = table.Column<bool>(type: "boolean", nullable: false),
+                    DisplayOrder = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReviewTemplateQuestions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ReviewTemplateQuestions_ReviewTemplates_ReviewTemplateId",
+                        column: x => x.ReviewTemplateId,
+                        principalTable: "ReviewTemplates",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UnitConfigs",
                 columns: table => new
                 {
@@ -295,7 +396,8 @@ namespace SystemQMS.Migrations
                     AdvanceBookingDays = table.Column<int>(type: "integer", nullable: true),
                     AllowImmediateBooking = table.Column<bool>(type: "boolean", nullable: false),
                     MaxBookingsPerUserDaily = table.Column<int>(type: "integer", nullable: true),
-                    AppliedScope = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
+                    AppliedScope = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    ActiveReviewTemplateId = table.Column<int>(type: "integer", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -307,35 +409,16 @@ namespace SystemQMS.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
+                        name: "FK_UnitConfigs_ReviewTemplates_ActiveReviewTemplateId",
+                        column: x => x.ActiveReviewTemplateId,
+                        principalTable: "ReviewTemplates",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
+                    table.ForeignKey(
                         name: "FK_UnitConfigs_Units_UnitId",
                         column: x => x.UnitId,
                         principalTable: "Units",
                         principalColumn: "UnitId",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Histories",
-                columns: table => new
-                {
-                    NotiId = table.Column<int>(type: "integer", nullable: false),
-                    GuestId = table.Column<int>(type: "integer", nullable: false),
-                    Status = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Histories", x => new { x.NotiId, x.GuestId });
-                    table.ForeignKey(
-                        name: "FK_Histories_Guests_GuestId",
-                        column: x => x.GuestId,
-                        principalTable: "Guests",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Histories_Notifications_NotiId",
-                        column: x => x.NotiId,
-                        principalTable: "Notifications",
-                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -394,15 +477,17 @@ namespace SystemQMS.Migrations
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     ServiceId = table.Column<int>(type: "integer", nullable: false),
-                    NumberType = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    FirstName = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    LastName = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    NumberType = table.Column<string>(type: "text", nullable: false),
+                    FirstName = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    LastName = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     StartNumber = table.Column<int>(type: "integer", nullable: false),
                     EndNumber = table.Column<int>(type: "integer", nullable: false),
                     IsDailyLimitEnabled = table.Column<bool>(type: "boolean", nullable: false),
                     DailyEndNumber = table.Column<int>(type: "integer", nullable: true),
                     LimitDay = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    SequenceMode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false)
+                    SequenceMode = table.Column<string>(type: "text", nullable: false),
+                    Prefix = table.Column<string>(type: "text", nullable: false),
+                    CurrentNumber = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -603,6 +688,27 @@ namespace SystemQMS.Migrations
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "UserId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ReviewTemplateOptions",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    QuestionId = table.Column<int>(type: "integer", nullable: false),
+                    Value = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
+                    DisplayOrder = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReviewTemplateOptions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_ReviewTemplateOptions_ReviewTemplateQuestions_QuestionId",
+                        column: x => x.QuestionId,
+                        principalTable: "ReviewTemplateQuestions",
+                        principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -891,6 +997,22 @@ namespace SystemQMS.Migrations
                 column: "ServiceId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_ReviewTemplateOptions_QuestionId",
+                table: "ReviewTemplateOptions",
+                column: "QuestionId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ReviewTemplateQuestions_ReviewTemplateId",
+                table: "ReviewTemplateQuestions",
+                column: "ReviewTemplateId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ReviewTemplates_UnitId_Code",
+                table: "ReviewTemplates",
+                columns: new[] { "UnitId", "Code" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Services_ServiceId",
                 table: "Services",
                 column: "ServiceId",
@@ -934,6 +1056,12 @@ namespace SystemQMS.Migrations
                 column: "ServiceId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_TicketNumberSettings_UnitId",
+                table: "TicketNumberSettings",
+                column: "UnitId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Tickets_CounterId",
                 table: "Tickets",
                 column: "CounterId");
@@ -957,6 +1085,11 @@ namespace SystemQMS.Migrations
                 name: "IX_UnitConfigs_ActiveEvaluationTemplateId",
                 table: "UnitConfigs",
                 column: "ActiveEvaluationTemplateId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UnitConfigs_ActiveReviewTemplateId",
+                table: "UnitConfigs",
+                column: "ActiveReviewTemplateId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_UnitConfigs_UnitId",
@@ -1014,10 +1147,16 @@ namespace SystemQMS.Migrations
                 name: "NumberFomulars");
 
             migrationBuilder.DropTable(
+                name: "ReviewTemplateOptions");
+
+            migrationBuilder.DropTable(
                 name: "ServiceScheduleShifts");
 
             migrationBuilder.DropTable(
                 name: "Ticket");
+
+            migrationBuilder.DropTable(
+                name: "TicketNumberSettings");
 
             migrationBuilder.DropTable(
                 name: "UnitConfigs");
@@ -1035,6 +1174,9 @@ namespace SystemQMS.Migrations
                 name: "Notifications");
 
             migrationBuilder.DropTable(
+                name: "ReviewTemplateQuestions");
+
+            migrationBuilder.DropTable(
                 name: "ServiceSchedules");
 
             migrationBuilder.DropTable(
@@ -1045,6 +1187,9 @@ namespace SystemQMS.Migrations
 
             migrationBuilder.DropTable(
                 name: "Users");
+
+            migrationBuilder.DropTable(
+                name: "ReviewTemplates");
 
             migrationBuilder.DropTable(
                 name: "Services");

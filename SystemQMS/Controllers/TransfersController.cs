@@ -6,6 +6,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/transfers")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class TransfersController : ControllerBase
     {
         private readonly ITransferSvc _transferSvc;

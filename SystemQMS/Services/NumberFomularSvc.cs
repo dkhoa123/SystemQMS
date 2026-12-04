@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
+using SystemQMS.ViewModels.TicketRuleDto;
 
 namespace SystemQMS.Services
 {
@@ -11,247 +12,295 @@ namespace SystemQMS.Services
         {
             _context = context;
         }
+        private static readonly string[] ValidPrefixModes =
+        { "none", "prefix", "suffix", "custom" };
 
-        private bool IsOverlap(NumberFomular numberFomular)
+        private static readonly string[] ValidRangeModes =
+            { "independent", "system" };
+
+        public async Task<TicketRulesResponseDto> GetRulesAsync(int unitId)
         {
-            return _context.NumberFomulars.Any(x =>
-            x.ServiceId != numberFomular.ServiceId &&
-            x.SequenceMode == "Independent" &&
-            numberFomular.StartNumber <= x.EndNumber &&
-            x.StartNumber <= numberFomular.EndNumber);
-        }
-        private string? ValidateNumberFomular(NumberFomular numberFomular)
-        {
-            //kiem tra che do cap
-            if (numberFomular.SequenceMode != "Shared" &&
-                numberFomular.SequenceMode != "Independent")
-                return "Chế độ cấp số không hợp lệ.";
-            //che do chung
-            if (numberFomular.SequenceMode == "Shared" && numberFomular.IsDailyLimitEnabled)
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            var settings = await _context.TicketNumberSettings
+                .FirstOrDefaultAsync(x => x.UnitId == unitId);
+
+            if (settings == null)
             {
-                if (numberFomular.EndNumber < 0 || numberFomular.EndNumber > 99999)
-
-                    return "Số kết thúc phải từ 1 đến 99.999";
-            }
-            // che do doc lap
-            
-            if (numberFomular.SequenceMode == "Independent")
-            {
-                if (numberFomular.StartNumber < 0 || numberFomular.EndNumber < 0)
-                    return "Số bắt đầu và số kết thúc không hợp lệ .";
-                if (numberFomular.StartNumber > numberFomular.EndNumber)
-                    return "Số băt đầu phải nhỏ hơn hoặc bằng số kết thúc.";
-            }
-
-            
-            
-            // kiem tra tien to
-            if(string.IsNullOrEmpty(numberFomular.FirstName))
-            {
-
-                if (numberFomular.FirstName.Length > 3)
-                    return "Không quá 3 ký tự";
-                if (numberFomular.FirstName.Contains(' '))
-                    return "Không chứa khoảng trắng";
-
-               
-            }
-            // kiem tra hau to
-            if (string.IsNullOrEmpty(numberFomular.LastName))
-            {
-
-                if (numberFomular.LastName.Length > 3)
-                    return "Không quá 3 ký tự";
-                if (numberFomular.LastName.Contains(' '))
-                    return "Không chứa khoảng trắng";
-
-
-            }
-            // chon 1 trong 2
-            if(!string.IsNullOrEmpty(numberFomular.FirstName) &&
-                !string.IsNullOrEmpty(numberFomular.LastName))
-            {
-                return "Chỉ được chọn tiền tố hoặc hậu tố";
-            }
-            //kiem tra so
-            if (numberFomular.StartNumber < 0 || numberFomular.EndNumber < 0)
-                return "Số bắt đầu và kết thúc không được âm";
-            if (numberFomular.StartNumber > numberFomular.EndNumber)
-                return "Số kết thúc phải lớn hơn hoặc bằng số bắt đầu";
-            return null;
-
-
-
-        }
-        public string AddNew(NumberFomular numberFomular)
-        {
-            var error = ValidateNumberFomular(numberFomular);
-            if (error != null)
-                return "Error";
-            //khong trung 
-            //var isOverlap = _context.numberFomulars.Any(x =>
-            //x.startNumber <= numberFomular.endNumber &&
-            //x.endNumber >= numberFomular.startNumber);
-            //if (isOverlap)
-            //    return "Error";
-            if (numberFomular.SequenceMode == "Independent" && IsOverlap(numberFomular))
-                return "Dãy số này trùng với dãy số của dịch vụ khác.";
-            _context.NumberFomulars.Add(numberFomular);
-            _context.SaveChanges();
-            return "Added";
-
-           
-        }
-
-        public List<NumberFomular> GetNumberFomular()
-        {
-            return _context.NumberFomulars.ToList();
-            
-        }
-
-        public string Update(NumberFomular numberFomular)
-        {
-            var exits = _context.NumberFomulars.FirstOrDefault(x => x.Id == numberFomular.Id);
-            if (exits == null)
-                return "Không tìm thấy quy tắc cấp số";
-            var error = ValidateNumberFomular(numberFomular);
-            if (error != null)
-                return "Error";
-            //var isOverlap = _context.numberFomulars.Any(x =>
-            //x.id != numberFomular.id &&
-            //x.startNumber <= numberFomular.endNumber &&
-            //x.endNumber >= numberFomular.startNumber);
-            //if(isOverlap )
-            //{
-            //    return "Trùng lặp";
-            //}
-
-
-            if (numberFomular.SequenceMode == "Independent" && IsOverlap(numberFomular))
-            {
-                return "Dãy số này trùng với dãy số của dịch vụ khác.";
-            }
-
-
-
-
-            // kiem tra so da cap cho dich vu
-            var stickers = _context.Tickets
-                .Where(x => x.ServiceId == exits.ServiceId)
-                .ToList();
-
-            int maxIssuedNumber = 0;
-            foreach(var sticker in stickers)
-            {
-                string digits = new string(sticker.SttId.Where(char.IsDigit).ToArray());
-                if(int.TryParse(digits,out int number))
+                settings = new TicketNumberSetting
                 {
-                    if (number > maxIssuedNumber)
-                        maxIssuedNumber = number;
-                }
+                    UnitId = unitId,
+                    PrefixMode = "prefix",
+                    CustomPrefix = "",
+                    UseServiceCode = false,
+                    RangeMode = "independent",
+                    SystemStartNumber = 1,
+                    SystemEndNumber = 1000,
+                    SystemCurrentNumber = 0,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                };
+
+                _context.TicketNumberSettings.Add(settings);
             }
 
-            if (maxIssuedNumber > 0 && numberFomular.StartNumber > maxIssuedNumber)
-                return "Không thể sửa số đã in";
+            // Lấy toàn bộ dịch vụ thuộc đơn vị đăng nhập.
+            var services = await _context.Services
+                .Where(x => x.UnitId == unitId)
+                .OrderBy(x => x.Id)
+                .ToListAsync();
 
+            var serviceIds = services.Select(x => x.Id).ToList();
 
-            if (maxIssuedNumber > 0 && numberFomular.EndNumber <= maxIssuedNumber)
-                return "Dãy số thấp hơn số hiện tại, vui lòng nhập lớn hơn số hiện tại";
-            
-
-
-
-
-         
-            exits.NumberType = numberFomular.NumberType;
-            exits.FirstName = numberFomular.FirstName;
-            exits.LastName = numberFomular.LastName;
-            exits.StartNumber = numberFomular.StartNumber;
-            exits.EndNumber = numberFomular.EndNumber;
-            exits.LimitDay = numberFomular.LimitDay;
-             _context.SaveChanges();
-            return "Suscess";
-        }
-
-
-        // Xem truoc
-        public string  Preview(int serviceId)
-        {
-            //kiem tra dich vu 
-
-            var service = _context.Services.FirstOrDefault(x => x.Id == serviceId);
-            if (service == null)
-                return null;
-            //kiem tra nts
-            var rule = _context.NumberFomulars.FirstOrDefault(x => x.ServiceId == serviceId);
-            if(rule == null)
-            {
-                return null;
-            }
-            //kiem tra day so
-            if (rule.StartNumber < 0 || rule.EndNumber < rule.StartNumber)
-                return null;
-            string number = rule.StartNumber.ToString("D5");
-            return $"{rule.FirstName}{number}{rule.LastName}";
-
-        }
-
-        public async Task<bool> ConvertToShared(List<int> serviceIds)
-        {
-            if (serviceIds == null || serviceIds.Count == 0)
-                return false;
-            serviceIds = serviceIds.Distinct().ToList();
+            // NumberFomulars không có UnitId nên phải lọc qua Services.
             var formulas = await _context.NumberFomulars
                 .Where(x => serviceIds.Contains(x.ServiceId))
                 .ToListAsync();
-            // tim quy tac dich vu
-            var foundIds = formulas
-                .Select(x => x.ServiceId)
 
-                .Distinct()
-                .ToList();
-            if (serviceIds.Except(foundIds).Any())
-                return false;
-            // chuyen 
-            if (formulas.Any(x => x.SequenceMode != "Independent"))
-                return false;
-            foreach (var formula in formulas)
+            var formulaByService = formulas.ToDictionary(x => x.ServiceId);
+
+            // Tạo cấu hình cho các dịch vụ chưa có NumberFomular.
+            var nextStart = formulas.Count > 0
+                ? formulas.Max(x => x.EndNumber) + 1
+                : 1;
+
+            foreach (var service in services)
             {
-                formula.SequenceMode = "Shared";
-               
+                if (formulaByService.ContainsKey(service.Id))
+                    continue;
+
+                var formula = new NumberFomular
+                {
+                    ServiceId = service.Id,
+                    NumberType = "Thuong",
+                    FirstName = "",
+                    LastName = "",
+                    Prefix = "",
+                    StartNumber = nextStart,
+                    EndNumber = nextStart + 999,
+                    CurrentNumber = 0,
+                    IsDailyLimitEnabled = false,
+                    DailyEndNumber = null,
+                    LimitDay = DateTimeOffset.UtcNow,
+                    SequenceMode = "DailyReset"
+                };
+
+                _context.NumberFomulars.Add(formula);
+                formulaByService.Add(service.Id, formula);
+
+                nextStart += 1000;
             }
-
-
-
-           
-
-
 
             await _context.SaveChangesAsync();
-            return true;
+            await transaction.CommitAsync();
 
-        }
-
-        public string ReSet(int fomulaId)
-        {
-            var fomula = _context.NumberFomulars.FirstOrDefault(x => x.Id == fomulaId);
-            if (fomula == null)
-                return "Không tìm thấy quy tắc số";
-
-            var services = _context.Services.Where(x => x.Id == fomula.ServiceId).ToList();
-
-            var today = DateTimeOffset.Now.Date;
-            var stickers = _context.Tickets
-                .Where(x => x.ServiceId == fomula.ServiceId 
-                && x.IssuanceTime >= today 
-                && x.IssuanceTime < today.AddDays(1))
-                .ToList();
-            foreach(var sticker in stickers)
+            var result = new TicketRulesResponseDto
             {
-                sticker.Status = "Đã hủy";
-            }
-            _context.SaveChanges();
-            return "Reset thành công";
+                prefixMode = settings.PrefixMode,
+                customPrefix = settings.CustomPrefix,
+                useServiceCode = settings.UseServiceCode,
+                rangeMode = settings.RangeMode,
+
+                systemStartNumber = settings.SystemStartNumber,
+                systemEndNumber = settings.SystemEndNumber,
+                systemCurrentNumber = settings.SystemCurrentNumber,
+
+                rules = services.Select(service =>
+                {
+                    var formula = formulaByService[service.Id];
+
+                    return new TicketRuleDto
+                    {
+                        id = formula.Id,
+                        serviceId = service.Id,
+                        name = service.ServiceName,
+                        code = service.ServiceId,
+                        prefix = formula.Prefix,
+
+                        start = settings.RangeMode == "system"
+                            ? settings.SystemStartNumber
+                            : formula.StartNumber,
+
+                        end = settings.RangeMode == "system"
+                            ? settings.SystemEndNumber
+                            : formula.EndNumber,
+
+                        currentNumber = settings.RangeMode == "system"
+                            ? settings.SystemCurrentNumber
+                            : formula.CurrentNumber
+                    };
+                }).ToList()
+            };
+
+            return result;
         }
+
+        public async Task<TicketRulesResponseDto> UpdateRulesAsync(
+            int unitId,
+            UpdateTicketRulesRequestDto request)
+        {
+            if (!ValidPrefixModes.Contains(request.prefixMode))
+                throw new ArgumentException("Kiểu tiền tố không hợp lệ.");
+
+            if (!ValidRangeModes.Contains(request.rangeMode))
+                throw new ArgumentException("Chế độ dãy số không hợp lệ.");
+
+            if (request.customPrefix?.Length > 20)
+                throw new ArgumentException("Tiền tố tùy chỉnh tối đa 20 ký tự.");
+
+            if (request.prefixMode == "custom" &&
+                string.IsNullOrWhiteSpace(request.customPrefix))
+            {
+                throw new ArgumentException(
+                    "Vui lòng nhập tiền tố tùy chỉnh."
+                );
+            }
+
+            if (request.rules == null || request.rules.Count == 0)
+                throw new ArgumentException("Danh sách cấu hình không được để trống.");
+
+            if (request.rules.Any(x =>
+                x.startNumber < 0 ||
+                x.endNumber < 0 ||
+                x.startNumber > x.endNumber ||
+                x.endNumber > 999999))
+            {
+                throw new ArgumentException("Dãy số cấu hình không hợp lệ.");
+            }
+
+            if (request.rules.Any(x => x.prefix?.Length > 20))
+                throw new ArgumentException("Tiền tố dịch vụ tối đa 20 ký tự.");
+
+            if (request.rules.Select(x => x.serviceId).Distinct().Count()
+                != request.rules.Count)
+            {
+                throw new ArgumentException("Một dịch vụ không được cấu hình nhiều lần.");
+            }
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            var services = await _context.Services
+                .Where(x => x.UnitId == unitId)
+                .OrderBy(x => x.Id)
+                .ToListAsync();
+
+            var serviceIds = services.Select(x => x.Id).ToHashSet();
+            var requestIds = request.rules.Select(x => x.serviceId).ToHashSet();
+
+            if (!serviceIds.SetEquals(requestIds))
+            {
+                throw new ArgumentException(
+                    "Danh sách cấu hình không khớp với danh sách dịch vụ của đơn vị."
+                );
+            }
+
+            // Chế độ độc lập: các khoảng số không được giao nhau.
+            if (request.rangeMode == "independent")
+            {
+                var sortedRules = request.rules
+                    .OrderBy(x => x.startNumber)
+                    .ToList();
+
+                for (var i = 1; i < sortedRules.Count; i++)
+                {
+                    if (sortedRules[i].startNumber <= sortedRules[i - 1].endNumber)
+                    {
+                        throw new ArgumentException(
+                            "Dãy số cấp của các dịch vụ không được trùng nhau."
+                        );
+                    }
+                }
+            }
+
+            var settings = await _context.TicketNumberSettings
+                .FirstOrDefaultAsync(x => x.UnitId == unitId);
+
+            if (settings == null)
+            {
+                settings = new TicketNumberSetting
+                {
+                    UnitId = unitId,
+                    CreatedAt = DateTimeOffset.UtcNow
+                };
+
+                _context.TicketNumberSettings.Add(settings);
+            }
+
+            var formulas = await _context.NumberFomulars
+                .Where(x => serviceIds.Contains(x.ServiceId))
+                .ToListAsync();
+
+            var formulaByService = formulas.ToDictionary(x => x.ServiceId);
+
+            // Kiểm tra để không bỏ sót dịch vụ chưa có công thức.
+            if (formulaByService.Count != services.Count)
+            {
+                throw new InvalidOperationException(
+                    "Một số dịch vụ chưa có cấu hình số. Vui lòng tải lại trang."
+                );
+            }
+
+            settings.PrefixMode = request.prefixMode;
+            settings.CustomPrefix = request.customPrefix?.Trim() ?? "";
+            settings.UseServiceCode = request.useServiceCode;
+            settings.RangeMode = request.rangeMode;
+            settings.UpdatedAt = DateTimeOffset.UtcNow;
+
+            if (request.rangeMode == "system")
+            {
+                // Chế độ chung: sử dụng khoảng số của cấu hình đầu tiên.
+                var first = request.rules[0];
+
+                settings.SystemStartNumber = first.startNumber;
+                settings.SystemEndNumber = first.endNumber;
+
+                // Nếu khoảng số thay đổi thì reset bộ đếm chung.
+                if (settings.SystemCurrentNumber < first.startNumber ||
+                    settings.SystemCurrentNumber > first.endNumber)
+                {
+                    settings.SystemCurrentNumber = first.startNumber - 1;
+                }
+            }
+
+            foreach (var item in request.rules)
+            {
+                var formula = formulaByService[item.serviceId];
+
+                formula.Prefix = item.prefix?.Trim() ?? "";
+
+                // Đồng bộ cột cũ để những phần code cũ vẫn đọc được tiền tố.
+                formula.FirstName = formula.Prefix;
+
+                if (request.rangeMode == "independent")
+                {
+                    var rangeChanged =
+                        formula.StartNumber != item.startNumber ||
+                        formula.EndNumber != item.endNumber;
+
+                    formula.StartNumber = item.startNumber;
+                    formula.EndNumber = item.endNumber;
+
+                    if (rangeChanged &&
+                        (formula.CurrentNumber < item.startNumber ||
+                         formula.CurrentNumber > item.endNumber))
+                    {
+                        formula.CurrentNumber = item.startNumber - 1;
+                    }
+                }
+                else
+                {
+                    formula.StartNumber = settings.SystemStartNumber;
+                    formula.EndNumber = settings.SystemEndNumber;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return await GetRulesAsync(unitId);
+        }
+
     }
 }

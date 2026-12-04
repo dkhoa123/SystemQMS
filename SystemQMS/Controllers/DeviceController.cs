@@ -8,6 +8,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class DeviceController : ControllerBase
     {
         private IDevSvc _devService;
@@ -106,6 +107,7 @@ namespace SystemQMS.Controllers
 
         // CMS nhập mã để đăng nhập thiết bị
         [HttpPost("login")]
+        [Microsoft.AspNetCore.Authorization.AllowAnonymous]
         public async Task<IActionResult> Login(DeviceLoginDto dto)
         {
             try

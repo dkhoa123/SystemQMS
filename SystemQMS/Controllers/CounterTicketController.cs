@@ -6,6 +6,7 @@ namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/counters/{id:int}/tickets")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class CounterTicketController : ControllerBase
     {
         private readonly ICounterTicketSvc _ticketSvc;

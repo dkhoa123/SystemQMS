@@ -6,6 +6,7 @@ namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/v1/roles")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class RolesController : ControllerBase
     {
         private readonly IRoleService _roleService;
