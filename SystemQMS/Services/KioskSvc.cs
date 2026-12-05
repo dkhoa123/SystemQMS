@@ -13,6 +13,32 @@ namespace SystemQMS.Services
             _context = context;
         }
 
+        private static (DateTimeOffset Start, DateTimeOffset End) GetVietnamDayRange()
+        {
+            TimeZoneInfo timeZone;
+            try
+            {
+                timeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+            }
+            catch
+            {
+                timeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh");
+            }
+
+            var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone);
+            var localStart = new DateTime(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
+            var start = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, timeZone));
+            var end = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart.AddDays(1), timeZone));
+            return (start, end);
+        }
+
+        private static int ExtractNumber(string? ticketNumber)
+        {
+            if (string.IsNullOrWhiteSpace(ticketNumber)) return 0;
+            var digits = new string(ticketNumber.Reverse().TakeWhile(char.IsDigit).Reverse().ToArray());
+            return int.TryParse(digits, out var number) ? number : 0;
+        }
+
         public List<ServiceKioskDto> GetServiceKiosks(string kioskDeviceId)
         {
             var today = DateTimeOffset.Now.Date;
@@ -72,9 +98,9 @@ namespace SystemQMS.Services
 
         public async Task<TicketReceiptDto> CreateTicketAsync(int serviceId, int counterId, int userId)
         {
-            var now = DateTimeOffset.Now;
-            var today = now.Date;
-            var endOfDay = today.AddDays(1).AddTicks(-1);
+            var now = DateTimeOffset.UtcNow;
+            var (startOfDay, startOfNextDay) = GetVietnamDayRange();
+            var endOfDay = startOfNextDay.AddTicks(-1);
 
             // Dùng Transaction để khóa dòng, chống cấp trùng số khi bốc số đồng thời
             using var transaction = await _context.Database.BeginTransactionAsync(global::System.Data.IsolationLevel.Serializable); try
@@ -110,16 +136,26 @@ namespace SystemQMS.Services
                 // 2. Lấy số thứ tự (STT) gần nhất trong ngày
                 // Tuỳ thuộc rule là dãy Chung hay Riêng mà điều kiện truy vấn tickets sẽ khác nhau. 
                 // Giả sử lấy số cao nhất hiện tại của dịch vụ:
-                var lastNumber = await _context.Tickets
+                var todayTicketNumbers = await _context.Tickets
                     .Where(st => st.ServiceId == serviceId &&
                                  st.UnitId == service.UnitId &&
-                                 st.IssuanceTime.Date == today)
-                    .MaxAsync(st => (int?)(object)st.TicketNumber) ?? rule.StartNumber - 1;
+                                 st.IssuanceTime >= startOfDay &&
+                                 st.IssuanceTime < startOfNextDay)
+                    .Select(st => st.TicketNumber)
+                    .ToListAsync();
+
+                var lastNumber = todayTicketNumbers
+                    .Select(ExtractNumber)
+                    .DefaultIfEmpty(rule.StartNumber - 1)
+                    .Max();
 
                 int nextNumber = lastNumber + 1;
 
                 // Kiểm tra hết số (TKT-05)
-                if (nextNumber > rule.EndNumber)
+                var endNumber = rule.IsDailyLimitEnabled
+                    ? rule.DailyEndNumber ?? rule.EndNumber
+                    : rule.EndNumber;
+                if (nextNumber > endNumber)
                 {
                     throw new Exception($"Dịch vụ {service.ServiceName} đã cấp hết số thứ tự, vui lòng chọn dịch vụ khác hoặc quay lại sau");
                 }
@@ -137,7 +173,8 @@ namespace SystemQMS.Services
                             st.ServiceId == serviceId &&
                             st.UnitId == service.UnitId &&
                             st.Status == "Đang chờ" &&
-                            st.IssuanceTime.Date == today);
+                            st.IssuanceTime >= startOfDay &&
+                            st.IssuanceTime < startOfNextDay);
 
                     estimatedWait = service.AverageTime * waitingCount;
                 }
@@ -169,6 +206,7 @@ namespace SystemQMS.Services
                     SttId = fullTicketNumber,
                     UnitId = service.UnitId,
                     ServiceId = service.Id,
+                    TicketNumber = fullTicketNumber,
                     IssuanceTime = now.ToUniversalTime(),
                     UseTime = endOfDay.ToUniversalTime(),
                     CounterId = counter.Id,

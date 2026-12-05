@@ -122,9 +122,9 @@ namespace SystemQMS.Services
             var ticketStatistics = new TicketStatisticsDto
             {
                 totalIssued = tickets.Count(),
-                waiting = tickets.Count(t => t.Status == "Waiting"),
-                isUsed = tickets.Count(t => t.Status == "Used"),
-                skipped = tickets.Count(t => t.Status == "Skipped")
+                waiting = tickets.Count(t => t.Status == "WAITING"),
+                inUse = tickets.Count(t => t.Status == "COMPLETED"),
+                skipped = tickets.Count(t => t.Status == "SKIPPED")
             };
             return ticketStatistics;
         }
@@ -209,6 +209,11 @@ namespace SystemQMS.Services
             || string.Equals(
                 sequenceMode,
                 "Hằng ngày",
+                StringComparison.OrdinalIgnoreCase
+            )
+            || string.Equals(
+                sequenceMode,
+                "DailyReset",
                 StringComparison.OrdinalIgnoreCase
             );
         }
@@ -366,6 +371,9 @@ namespace SystemQMS.Services
                     resetDaily
                 );
 
+                // ---> ĐẶT DELAY TEST Ở ĐÂY (Ví dụ: 3 - 5 giây) <---
+                await Task.Delay(5000);
+
                 // 7. Xác định số kết thúc
                 int endNumber = formula.EndNumber;
 
@@ -437,7 +445,7 @@ namespace SystemQMS.Services
 
                     Stage = "WAITING_ASSIGN",
 
-                    Status = "Waiting"
+                    Status = "WAITING"
                 };
 
                 _context.Tickets.Add(ticket);

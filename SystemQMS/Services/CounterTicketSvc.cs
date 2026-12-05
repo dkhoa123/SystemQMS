@@ -171,7 +171,7 @@ namespace SystemQMS.Services
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId && u.UnitId == unitId);
             if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
 
-            ticket.Status = StickerStatus.Absent;
+            ticket.Status = "SKIPPED";
             ticket.Stage = "ASSIGNED";
             ticket.UserId = userId;
             ticket.UseTime = DateTimeOffset.UtcNow;

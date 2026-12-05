@@ -13,7 +13,7 @@ namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public class StickersController : ControllerBase
     {
         private IStickerSvc _sticker;
@@ -115,7 +115,10 @@ namespace SystemQMS.Controllers
 
         [HttpPost("create/tickets")]
         public async Task<IActionResult> IssueTicket(
-    [FromBody] IssueTicketRequest request)
+        [FromBody] IssueTicketRequest request,
+        //[FromQuery] int unitId,
+        //[FromQuery] int userId
+        )
         {
             if (!User.TryGetUnitId(out var unitId) || !User.TryGetUserId(out var userId))
                 return Unauthorized();
