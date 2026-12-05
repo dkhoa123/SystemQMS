@@ -44,32 +44,6 @@ namespace SystemQMS.Services
             return new DateTimeOffset(l.Year, l.Month, l.Day, 0, 0, 0, Vn);
         }
 
-        private static (DateTimeOffset from, DateTimeOffset to)
-         ResolveRange(DashboardFilterRequest f)
-        {
-            var now = DateTimeOffset.UtcNow;
-
-            var todayStart = StartOfDay(now);
-            var todayEnd = todayStart.AddDays(1).AddTicks(-1);
-
-            var from = (f.From ?? todayStart).ToUniversalTime();
-            var to = (f.To ?? todayEnd).ToUniversalTime();
-
-            return (from, to);
-        }
-
-        private static DateTimeOffset Bucket(DateTimeOffset t, DashboardGranularity g)
-        {
-            var l = t.ToOffset(Vn);
-            return g switch
-            {
-                DashboardGranularity.Hour => new DateTimeOffset(l.Year, l.Month, l.Day, l.Hour, 0, 0, Vn),
-                DashboardGranularity.Month => new DateTimeOffset(l.Year, l.Month, 1, 0, 0, 0, Vn),
-                DashboardGranularity.Year => new DateTimeOffset(l.Year, 1, 1, 0, 0, 0, Vn),
-                _ => new DateTimeOffset(l.Year, l.Month, l.Day, 0, 0, 0, Vn),
-            };
-        }
-
         // ----------------------------------------------------------------
         // DSH-01
         // ----------------------------------------------------------------
@@ -335,10 +309,10 @@ namespace SystemQMS.Services
 
             return new TicketStatusDonutDto
             {
-                totalIssued = await rows.CountAsync(s => s.Status == "Completed"),
-                totalWaiting = await rows.CountAsync(s => s.Status == "Waiting"),
-                totalUsed = await rows.CountAsync(s => s.Status == "Used"),
-                totalSkipped = await rows.CountAsync(s => s.Status == "Skipped"),
+                totalIssued = await rows.CountAsync(s => s.Status == "PROCESSING"),
+                totalWaiting = await rows.CountAsync(s => s.Status == "WAITING"),
+                totalUsed = await rows.CountAsync(s => s.Status == "COMPLETED"),
+                totalSkipped = await rows.CountAsync(s => s.Status == "SKIPPED"),
 
             };
         }

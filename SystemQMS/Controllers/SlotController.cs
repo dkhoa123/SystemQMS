@@ -1,13 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.IntergrationsDto;
-using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/slots")]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class SlotController : ControllerBase
     {
         private readonly ISlotSvc _slotSvc;

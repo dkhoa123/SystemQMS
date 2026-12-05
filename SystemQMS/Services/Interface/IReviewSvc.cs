@@ -10,6 +10,7 @@ namespace SystemQMS.Services.Interface
     {
 
         public PageResultDto<ReviewDto> GetReviews(FilterReviewDto filter, int unitId);
+        Task SubmitReviewAsync(SubmitReviewRequest request, int unitId);
         Task<ReviewTemplatePagedResult> GetAllAsync(
         int unitId,
         string? keyword,

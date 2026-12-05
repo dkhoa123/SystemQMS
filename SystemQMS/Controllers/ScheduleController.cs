@@ -1,13 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.ScheduleDto;
-using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
     [Route("api/schedules")]
     [ApiController]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class SchedulesController : ControllerBase
     {
         private readonly IScheduleSvc _scheduleSvc;

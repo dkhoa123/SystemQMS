@@ -1,13 +1,15 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.ServiceDto;
-using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class ServicesController : ControllerBase
     {
         private readonly IServiceSvc _serviceSvc;

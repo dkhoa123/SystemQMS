@@ -1,12 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.AudioDto;
-using SystemQMS.Extensions;
 
 [ApiController]
 [Route("alta-api/api/configs/display")]
-[Microsoft.AspNetCore.Authorization.Authorize]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 public class DisplayConfigController : ControllerBase
 {
     private readonly IConfigSvc _configService;

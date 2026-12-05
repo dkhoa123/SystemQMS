@@ -1,15 +1,17 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services;
 using SystemQMS.Services.Interface;
-using SystemQMS.Extensions;
 using static SystemQMS.ViewModels.DashboardDto.DashboardDto;
 
 namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class DashboardController : ControllerBase
     {
         private IDashboardSvc dashboardSvc;

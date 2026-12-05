@@ -29,11 +29,11 @@ namespace SystemQMS.Services
                 throw new KeyNotFoundException("Quầy không tồn tại");
             return new CounterStateResponse
             {
-                issued = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Completed"),
-                waiting = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Waiting"),
-                used = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Used"),
-                skipped = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Skipped"),
-                cancelled = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "Cancelled")
+                issued = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "PROCESSING"),
+                waiting = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "WAITING"),
+                used = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "USED"),
+                skipped = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "SKIPPED"),
+                cancelled = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "CANCELLED")
             };
         }
 

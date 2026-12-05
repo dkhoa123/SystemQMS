@@ -1,15 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.Review;
 using SystemQMS.ViewModels.ReviewDto;
-using SystemQMS.Extensions;
 
 
 namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class ReviewController : ControllerBase
     {
         private IReviewSvc _reviewSvc;
@@ -26,6 +28,27 @@ namespace SystemQMS.Controllers
 
             var result = _reviewSvc.GetReviews(filter, unitId);
             return Ok(result);
+        }
+
+        [HttpPost("submit")]
+        public async Task<IActionResult> SubmitReview([FromBody] SubmitReviewRequest request)
+        {
+            if (!User.TryGetUnitId(out var unitId))
+                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+
+            try
+            {
+                await _reviewSvc.SubmitReviewAsync(request, unitId);
+                return Ok(new { message = "Gửi đánh giá thành công." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
         [HttpGet]

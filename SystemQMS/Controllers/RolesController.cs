@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SystemQMS.Services;
 using SystemQMS.ViewModels;
@@ -6,7 +8,7 @@ namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/v1/roles")]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class RolesController : ControllerBase
     {
         private readonly IRoleService _roleService;

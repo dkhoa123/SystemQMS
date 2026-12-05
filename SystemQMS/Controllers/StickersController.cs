@@ -1,19 +1,21 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using ClosedXML;
+using ClosedXML.Excel;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Net.WebSockets;
-using SystemQMS.Models;
-using ClosedXML;
 using System.IO;
-using ClosedXML.Excel;
+using System.Net.WebSockets;
+using SystemQMS.Extensions;
+using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.TicketDto;
-using SystemQMS.Extensions;
 namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class StickersController : ControllerBase
     {
         private IStickerSvc _sticker;
@@ -115,8 +117,8 @@ namespace SystemQMS.Controllers
 
         [HttpPost("create/tickets")]
         public async Task<IActionResult> IssueTicket(
-        [FromBody] IssueTicketRequest request,
-        //[FromQuery] int unitId,
+        [FromBody] IssueTicketRequest request
+        //,[FromQuery] int unitId,
         //[FromQuery] int userId
         )
         {

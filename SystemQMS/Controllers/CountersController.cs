@@ -1,15 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.CountersDto;
 using SystemQMS.ViewModels.DspDto;
-using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class CountersController : ControllerBase
     {
         private readonly ICounterSvc _counterSvc;
@@ -42,14 +44,14 @@ namespace SystemQMS.Controllers
 
         // CNT-05
         [HttpDelete("{id}")]
-        public async Task<ActionResult> DeleteCounter(int id, CancellationToken ct)
+        public async Task<ActionResult> DeleteCounter(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
             try
             {
-                await _counterSvc.DeleteCounterAsync(id, unitId, ct);
+                await _counterSvc.DeleteCounterAsync(id, unitId);
                 return NoContent(); // 204
             }
             catch (KeyNotFoundException ex)

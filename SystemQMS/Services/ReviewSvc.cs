@@ -66,7 +66,9 @@ namespace SystemQMS.Services
                 reviewTime = e.EvaluationTime.ToString("yyyy-MM-dd HH:mm:ss"),
                 content = e.Orther,
                 status = "Đã đánh giá",
-                rating = 5.ToString()
+                rating = Math.Round(
+                    (e.TimeMark + e.AttitudeMark + e.MaterialMark + e.SatisfedMark) / 4m,
+                    2).ToString("0.##")
             }).ToList();
 
             return new PageResultDto<ReviewDto>
@@ -77,6 +79,67 @@ namespace SystemQMS.Services
                 total = totalPages
             };
         }
+
+        public async Task SubmitReviewAsync(SubmitReviewRequest request, int unitId)
+        {
+            var ticketNumber = request.TicketNumber.Trim();
+            var serviceDate = request.ServiceDate;
+            var matchingTickets = await _context.Tickets
+                .Include(t => t.Evaluations)
+                .Where(t => t.UnitId == unitId
+                    && t.TicketNumber == ticketNumber
+                    && t.IssuanceTime.Date == serviceDate.ToDateTime(TimeOnly.MinValue).Date)
+                .ToListAsync();
+
+            if (matchingTickets.Count > 1)
+                throw new InvalidOperationException("Có nhiều số thứ tự trùng khớp; vui lòng bổ sung mã phiếu để xác định chính xác.");
+
+            var ticket = matchingTickets.SingleOrDefault();
+
+            if (ticket == null)
+                throw new KeyNotFoundException("Không tìm thấy số thứ tự trong ngày dịch vụ đã chọn.");
+
+            if (ticket.Evaluations.Any())
+                throw new InvalidOperationException("Số thứ tự này đã được đánh giá.");
+
+            var counterIds = request.CounterIds.Distinct().ToList();
+            if (counterIds.Count > 0 && !counterIds.Contains(ticket.CounterId))
+                throw new InvalidOperationException("Quầy được chọn không khớp với số thứ tự.");
+
+            var templateCode = await _context.UnitConfigs
+                .Where(c => c.UnitId == unitId && c.ActiveReviewTemplateId != null)
+                .Select(c => c.ActiveReviewTemplate!.Code)
+                .FirstOrDefaultAsync() ?? string.Empty;
+
+            var evaluation = new Evaluation
+            {
+                UnitId = unitId,
+                SttId = ticket.SttId,
+                ServiceId = ticket.ServiceId,
+                CounterId = ticket.CounterId,
+                TemplateId = templateCode,
+                TimeMark = ToMark(request.Ratings.ProcessingTime),
+                AttitudeMark = ToMark(request.Ratings.StaffAttitude),
+                MaterialMark = ToMark(request.Ratings.Facilities),
+                SatisfedMark = ToMark(request.Ratings.Satisfaction),
+                Orther = string.Empty,
+                GuestPhone = string.Empty,
+                GuestName = string.Empty,
+                EvaluationTime = DateTimeOffset.UtcNow
+            };
+
+            _context.Evaluations.Add(evaluation);
+            await _context.SaveChangesAsync();
+        }
+
+        private static int ToMark(string value) => value.Trim().ToLowerInvariant() switch
+        {
+            "bad" => 1,
+            "normal" => 2,
+            "good" => 3,
+            "verygood" => 4,
+            _ => throw new InvalidOperationException("Mức đánh giá không hợp lệ.")
+        };
 
         public async Task<ReviewTemplatePagedResult> GetAllAsync(
         int unitId,

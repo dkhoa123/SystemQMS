@@ -1,13 +1,15 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.CountersDto;
-using SystemQMS.Extensions;
 
 namespace SystemQMS.Controllers
 {
     [ApiController]
     [Route("api/counters/{id:int}/tickets")]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class CounterTicketController : ControllerBase
     {
         private readonly ICounterTicketSvc _ticketSvc;

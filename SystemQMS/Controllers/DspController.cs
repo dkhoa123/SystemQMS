@@ -1,14 +1,16 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SystemQMS.Extensions;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.AudioDto;
 using SystemQMS.ViewModels.DspDto;
-using SystemQMS.Extensions;
 
 namespace SystemQMS.System.Controllers
 {
     [ApiController]
     [Route("api/v1/dsp")]
-    [Microsoft.AspNetCore.Authorization.Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class DspController : ControllerBase
     {
         private readonly IDspSvc _dspService;
