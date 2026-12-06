@@ -77,18 +77,6 @@ builder.Services.AddScoped<IReviewSvc, ReviewSvc>();
 builder.Services.AddHostedService<OprBackgroundSvc>();
 builder.Services.AddScoped<IDashboardSvc, DashboardSvc>();
 
-var certPath = Path.Combine(
-    builder.Environment.ContentRootPath,
-    "certs",
-    "alta-api.pfx");
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.ListenAnyIP(5094, listen =>
-    {
-        listen.UseHttps(certPath, "P@ssword2026");
-    });
-});
-
 builder.Services.AddCors(opt =>
 {
     opt.AddPolicy("ReactPolicy", policy =>
