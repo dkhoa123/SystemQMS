@@ -77,6 +77,18 @@ builder.Services.AddScoped<IReviewSvc, ReviewSvc>();
 builder.Services.AddHostedService<OprBackgroundSvc>();
 builder.Services.AddScoped<IDashboardSvc, DashboardSvc>();
 
+var certPath = Path.Combine(
+    builder.Environment.ContentRootPath,
+    "certs",
+    "alta-api.pfx");
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenAnyIP(5094, listen =>
+    {
+        listen.UseHttps(certPath, "P@ssword2026");
+    });
+});
+
 builder.Services.AddCors(opt =>
 {
     opt.AddPolicy("ReactPolicy", policy =>
@@ -84,7 +96,8 @@ builder.Services.AddCors(opt =>
         policy
         .WithOrigins("http://localhost:3000", "https://localhost:3000")
         .AllowAnyHeader()
-        .AllowAnyMethod();
+        .AllowAnyMethod()
+        .AllowCredentials();
     });
 });
 
@@ -111,5 +124,6 @@ app.UseAuthorization();
 app.UseStaticFiles();
 
 app.MapControllers();
+app.MapHub<SystemQMS.Hubs.QmsHub>("/hubs/qms");
 
 app.Run();

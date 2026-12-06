@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using SystemQMS.Constants;
+using SystemQMS.Hubs;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.PageResultDto;
@@ -14,11 +16,13 @@ namespace SystemQMS.Services
 
         private readonly MyDbContext _context;
         private readonly ILogger<QueueSvc> _logger;
+        private readonly IHubContext<QmsHub> _hubContext;
 
-        public QueueSvc(MyDbContext context, ILogger<QueueSvc> logger)
+        public QueueSvc(MyDbContext context, ILogger<QueueSvc> logger, IHubContext<QmsHub> hubContext)
         {
             _context = context;
             _logger = logger;
+            _hubContext = hubContext;
         }
 
         public CounterStateResponse GetStatesCounter(int counterId, int unitId)
@@ -150,6 +154,11 @@ namespace SystemQMS.Services
             ticket.Stage = StageProcessing;
 
             _context.SaveChanges();
+            _hubContext.Clients.All.SendAsync("TicketChanged", new
+            {
+                unitId,
+                ticketNumber = ticket.TicketNumber
+            }).GetAwaiter().GetResult();
 
             return ToDto(ticket);
         }
@@ -180,6 +189,13 @@ namespace SystemQMS.Services
             }
 
             _context.SaveChanges();
+            if (tickets.Count > 0)
+            {
+                _hubContext.Clients.All.SendAsync("TicketChanged", new
+                {
+                    unitId
+                }).GetAwaiter().GetResult();
+            }
 
             return tickets.Select(ToDto).ToList();
         }

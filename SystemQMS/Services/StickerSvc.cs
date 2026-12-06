@@ -1,5 +1,7 @@
-﻿using ClosedXML.Excel;
+using ClosedXML.Excel;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using SystemQMS.Hubs;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.PageResultDto;
@@ -9,10 +11,13 @@ namespace SystemQMS.Services
 {
     public class StickerSvc : IStickerSvc
     {
-        private MyDbContext _context;
-        public StickerSvc (MyDbContext context)
+        private readonly MyDbContext _context;
+        private readonly IHubContext<QmsHub> _hubContext;
+
+        public StickerSvc(MyDbContext context, IHubContext<QmsHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
         private static TimeZoneInfo GetVietnamTimeZone()
         {
@@ -453,6 +458,12 @@ namespace SystemQMS.Services
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+
+                await _hubContext.Clients.All.SendAsync("TicketChanged", new
+                {
+                    unitId,
+                    ticketNumber = ticket.TicketNumber
+                });
 
                 // 13. Trả dữ liệu
                 return new TicketResponseDto

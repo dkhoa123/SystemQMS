@@ -14,6 +14,8 @@ namespace SystemQMS.Services.Interface
 
         public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice, int unitId);
         public Task<string> GenerateLoginCode(string deviceId, int unitId);
+        public Task<string> GenerateKioskLoginCode(string deviceId);
+        public Task<(bool Confirmed, bool Expired)> GetKioskLoginStatus(string deviceId, string code);
         public Task<object> LoginCode(DeviceLoginDto dev);
 
         public string DeleteDevice(DeleteDeviceDto devices, int unitId);

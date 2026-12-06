@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using SystemQMS.Constants;
+using SystemQMS.Hubs;
 using SystemQMS.Models;
 using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.CountersDto;
@@ -13,13 +15,15 @@ namespace SystemQMS.Services
         private readonly IScheduleSvc _scheduleSvc;
         private readonly IConfiguration _configuration;
         private readonly IAudioMappingSvc _audioMappingSvc;
+        private readonly IHubContext<QmsHub> _hubContext;
 
-        public CounterTicketSvc(MyDbContext context, IScheduleSvc scheduleSvc, IConfiguration configuration, IAudioMappingSvc audioMappingSvc)
+        public CounterTicketSvc(MyDbContext context, IScheduleSvc scheduleSvc, IConfiguration configuration, IAudioMappingSvc audioMappingSvc, IHubContext<QmsHub> hubContext)
         {
             _context = context;
             _scheduleSvc = scheduleSvc;
             _configuration = configuration;
             _audioMappingSvc = audioMappingSvc;
+            _hubContext = hubContext;
         }
 
         // OPR-02: GỌI 1 SỐ KẾ TIẾP (Ưu tiên isPriority, né TransferPending, check giờ)
@@ -53,6 +57,7 @@ namespace SystemQMS.Services
 
             counter.Status = CounterStatus.Serving;
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
 
             var (templateId, audioSequence) = await BuildAudioSequenceAsync(counter, ticket.TicketNumber);
             var response = MapToDto(ticket, counter.CounterName, null);
@@ -99,6 +104,7 @@ namespace SystemQMS.Services
                 counter.Status = CounterStatus.Serving;
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId });
 
                 var response = new List<TicketOperationResponseDto>();
                 foreach (var t in tickets)
@@ -150,6 +156,7 @@ namespace SystemQMS.Services
             }
 
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
             return (true, $"Đã hoàn thành phục vụ phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
         }
 
@@ -185,6 +192,7 @@ namespace SystemQMS.Services
             }
 
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
             return (true, $"Đã ghi nhận khách vắng mặt cho phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
         }
 
@@ -225,6 +233,7 @@ namespace SystemQMS.Services
             if (counter != null) counter.Status = CounterStatus.Serving;
 
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
 
             var response = MapToDto(ticket, counter?.CounterName, null);
             if (counter != null)

@@ -266,20 +266,69 @@ namespace SystemQMS.Services
             {
                 throw new Exception("Device not found");
             }
-            if (device.StatusActive != "Khả dụng")
+            if (device.StatusActive != "AVAILABLE")
             {
                 throw new Exception("Device is not active");
             }
 
-            // Generate a random 6-digit code
-            var code = RandomNumberGenerator
-                .GetInt32(0, 1_000_000)
-                .ToString("D6");
-            // Hash the code and set expiration time
-            device.LoginCodeHash = HashValue($"{deviceId}:{code}");
-            device.LoginCodeExpiresAt = DateTime.UtcNow.AddMinutes(5); // Code expires in 5 minutes
+            return await SetLoginCode(device, TimeSpan.FromMinutes(5));
+        }
+
+        public async Task<string> GenerateKioskLoginCode(string deviceId)
+        {
+            var device = await _context.Devices.FirstOrDefaultAsync(d => d.DeviceId == deviceId);
+            if (device == null)
+                throw new KeyNotFoundException("Không tìm thấy thiết bị.");
+            if (!string.Equals(device.DeviceType, "KIOSK", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Thiết bị không phải kiosk.");
+            if (device.StatusActive != "AVAILABLE")
+                throw new InvalidOperationException("Thiết bị không khả dụng.");
+
+            return await SetLoginCode(device, TimeSpan.FromSeconds(60));
+        }
+
+        private async Task<string> SetLoginCode(Device device, TimeSpan lifetime)
+        {
+            var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+            device.LoginCodeHash = HashValue($"{device.DeviceId}:{code}");
+            device.LoginCodeExpiresAt = DateTime.UtcNow.Add(lifetime);
+            device.SessionTokenHash = null;
+            device.SessionExpiresAt = null;
             await _context.SaveChangesAsync();
             return code;
+        }
+
+        public async Task<(bool Confirmed, bool Expired)> GetKioskLoginStatus(string deviceId, string code)
+        {
+            var device = await _context.Devices.FirstOrDefaultAsync(d => d.DeviceId == deviceId);
+            if (device == null ||
+                !string.Equals(device.DeviceType, "KIOSK", StringComparison.OrdinalIgnoreCase) ||
+                device.StatusActive != "AVAILABLE")
+                throw new KeyNotFoundException("Không tìm thấy thiết bị khả dụng.");
+
+            var now = DateTime.UtcNow;
+            var confirmed = string.IsNullOrEmpty(device.LoginCodeHash) &&
+                            device.SessionTokenHash != null &&
+                            device.SessionExpiresAt.HasValue &&
+                            device.SessionExpiresAt.Value > now;
+            if (confirmed)
+                return (true, false);
+
+            if (device.LoginCodeExpiresAt == null || device.LoginCodeExpiresAt <= now)
+                return (false, true);
+
+            if (!string.IsNullOrEmpty(device.LoginCodeHash))
+            {
+                var submittedHash = HashValue($"{deviceId}:{code}");
+                var codeMatches = CryptographicOperations.FixedTimeEquals(
+                    Convert.FromHexString(device.LoginCodeHash),
+                    Convert.FromHexString(submittedHash));
+                if (!codeMatches)
+                    throw new InvalidOperationException("Mã đăng nhập không hợp lệ.");
+                return (false, false);
+            }
+
+            return (false, false);
         }
 
         public async Task<object> LoginCode(DeviceLoginDto dev)
@@ -289,7 +338,7 @@ namespace SystemQMS.Services
             {
                 throw new Exception("Device not found");
             }
-            if (device.StatusActive != "Khả dụng")
+            if (device.StatusActive != "AVAILABLE")
             {
                 throw new Exception("Device is not active");
             }
@@ -310,7 +359,6 @@ namespace SystemQMS.Services
             }
 
             device.LoginCodeHash = null;
-            device.LoginCodeExpiresAt = null;
 
             var token = Convert.ToBase64String(
                 RandomNumberGenerator.GetBytes(32));
