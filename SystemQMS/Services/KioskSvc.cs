@@ -280,11 +280,11 @@ namespace SystemQMS.Services
                 {
                     ticketNumber = fullTicketNumber,
                     serviceName = service.ServiceName,
-                    issuanceTime = newSticker.IssuanceTime,
-                    expiryTime = newSticker.UseTime,
-                    waitMinute = estimatedWait,
+                    issuedAt = newSticker.IssuanceTime,
+                    expiresAt = newSticker.UseTime,
+                    waitMinutes = estimatedWait,
                     // Link giả định truyền STT để làm màn hình đánh giá quét QR
-                    QrCodeData = $"https://yourdomain.com/evaluate?stt={fullTicketNumber}&unit={service.UnitId}"
+                    qrValue = $"https://yourdomain.com/evaluate?stt={fullTicketNumber}&unit={service.UnitId}"
                 };
             }
             catch

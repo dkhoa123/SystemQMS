@@ -96,6 +96,7 @@ namespace SystemQMS.Controllers
         {
             try
             {
+
                 var ticket = await _kioskSvc.CreateTicketAsync(serviceId, kioskDeviceId);
                 return Ok(ticket);
             }

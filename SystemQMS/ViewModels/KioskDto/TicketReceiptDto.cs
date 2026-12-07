@@ -4,11 +4,11 @@
     {
         public string ticketNumber { get; set; }
         public string serviceName { get; set; }
-        public DateTimeOffset issuanceTime { get; set; }
-        public DateTimeOffset expiryTime { get; set; }
-        public int? waitMinute { get; set; }
+        public DateTimeOffset issuedAt { get; set; }
+        public DateTimeOffset expiresAt { get; set; }
+        public int? waitMinutes { get; set; }
 
-        public string QrCodeData { get; set; }
+        public string qrValue { get; set; }
 
     }
 }
