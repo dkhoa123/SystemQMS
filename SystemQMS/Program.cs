@@ -95,7 +95,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 app.UseStaticFiles();
-app.UseCors("ReactPolicy");
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -103,8 +103,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-app.UseHttpsRedirection();
+else 
+{
+    app.UseHttpsRedirection();
+}
+app.UseRouting();
+app.UseCors("ReactPolicy");
 
 app.UseAuthentication();
 app.UseAuthorization();
