@@ -91,7 +91,7 @@ namespace SystemQMS.Services
                                      st.IssuanceTime >= startOfDay &&
                                      st.IssuanceTime < startOfNextDay)
                         .OrderByDescending(st => st.IssuanceTime)
-                        .Select(st => st.SttId)
+                        .Select(st => st.TicketNumber)
                         .FirstOrDefault(),
 
                     // 4. KSK-03: Tính số lượng vé đang chờ

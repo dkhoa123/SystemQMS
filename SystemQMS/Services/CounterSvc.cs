@@ -74,7 +74,7 @@ namespace SystemQMS.Services
                 name = c.CounterName,
 
                 deviceCode = c.Devices.Any()
-                        ? c.Devices.First().DeviceId
+                        ? c.Devices.First().DeviceName
                         : null,
 
                 inUse = c.Status,

@@ -21,7 +21,7 @@ namespace SystemQMS.Controllers
             _number = number;
         }
 
-        [HttpGet("ticket-rules/get")]
+        [HttpGet("All")]
         public async Task<IActionResult> GetRules()
         {
             if (!User.TryGetUnitId(out var unitId))
