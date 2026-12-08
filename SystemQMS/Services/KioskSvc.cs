@@ -159,6 +159,7 @@ namespace SystemQMS.Services
 
             for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
+                
                 await using var transaction =
                     await _context.Database.BeginTransactionAsync(
                         IsolationLevel.Serializable
@@ -166,6 +167,7 @@ namespace SystemQMS.Services
 
                 try
                 {
+                    await Task.Delay(5000);
                     // Tính lại thời gian cho mỗi lần thử
                     var now = DateTimeOffset.UtcNow;
                     var (startOfDay, startOfNextDay) = GetVietnamDayRange();

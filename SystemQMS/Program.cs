@@ -74,6 +74,18 @@ builder.Services.AddScoped<IEmailSvc, EmailSvc>();
 
 builder.Services.AddScoped<IReviewSvc, ReviewSvc>();
 
+//var certPath = Path.Combine(
+//    builder.Environment.ContentRootPath,
+//    "certs",
+//    "alta-api.pfx");
+//builder.WebHost.ConfigureKestrel(options =>
+//{
+//    options.ListenAnyIP(5094, listen =>
+//    {
+//        listen.UseHttps(certPath, "P@ssword2026");
+//    });
+//});
+
 // Job nền: tự nhận chuyển quầy quá hạn + mở lại quầy qua ngày mới
 builder.Services.AddHostedService<OprBackgroundSvc>();
 builder.Services.AddScoped<IDashboardSvc, DashboardSvc>();
