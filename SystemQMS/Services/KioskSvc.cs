@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Data;
 using SystemQMS.Constants;
 using SystemQMS.Hubs;
 using SystemQMS.Models;
@@ -142,157 +144,270 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<TicketReceiptDto> CreateTicketAsync(int serviceId, string kioskDeviceId)
+
+        public async Task<TicketReceiptDto> CreateTicketAsync(
+            int serviceId,
+            string kioskDeviceId)
         {
             if (string.IsNullOrWhiteSpace(kioskDeviceId))
                 throw new ArgumentException("Thiếu mã thiết bị kiosk.");
 
-            var now = DateTimeOffset.UtcNow;
-            var (startOfDay, startOfNextDay) = GetVietnamDayRange();
-            var endOfDay = startOfNextDay.AddTicks(-1);
+            const int maxAttempts = 3;
 
-            // Dùng Transaction để khóa dòng, chống cấp trùng số khi bốc số đồng thời
-            using var transaction = await _context.Database.BeginTransactionAsync(global::System.Data.IsolationLevel.Serializable); try
+            TicketReceiptDto? receipt = null;
+            int committedUnitId = 0;
+
+            for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
-                var nay = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, GetVietnamTimeZone()).TimeOfDay;
-                var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId);
-                if (service == null || !service.IsActive)
-                    throw new InvalidOperationException("Dịch vụ không khả dụng.");
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync(
+                        IsolationLevel.Serializable
+                    );
 
-                var kiosk = await _context.Devices.FirstOrDefaultAsync(d =>
-                    d.DeviceId == kioskDeviceId &&
-                    d.UnitId == service.UnitId &&
-                    d.DeviceType.ToUpper() == "KIOSK" &&
-                    d.StatusActive == "AVAILABLE" &&
-                    d.Services.Any(s => s.Id == serviceId));
-                if (kiosk == null)
-                    throw new KeyNotFoundException("Thiết bị kiosk không được phép cấp số cho dịch vụ này.");
-
-                var hasWorkingSchedule = await _context.Shedules.AnyAsync(sh =>
-                    sh.ServiceId == serviceId &&
-                    sh.StartTime <= nay &&
-                    sh.EndTime > nay
-                );
-
-                if (!hasWorkingSchedule)
-                    throw new InvalidOperationException("Dịch vụ hiện đang ngoài giờ hoạt động.");
-
-                var openCounters = await _context.Counters
-                    .Where(c =>
-                        c.UnitId == service.UnitId &&
-                        c.IsActive &&
-                        c.Status == CounterStatus.Idle &&
-                        c.Services.Any(s => s.Id == serviceId && s.UnitId == service.UnitId))
-                    .OrderBy(c => c.Id)
-                    .ToListAsync();
-                if (openCounters.Count == 0)
-                    throw new InvalidOperationException("Hiện không có quầy tiếp nhận dịch vụ.");
-
-                var assignedStaff = await _context.Users
-                    .Where(u => u.UnitId == service.UnitId &&
-                                u.CounterId.HasValue &&
-                                openCounters.Select(c => c.Id).Contains(u.CounterId.Value) &&
-                                u.IsActive)
-                    .OrderBy(u => u.CounterId)
-                    .ThenBy(u => u.UserId)
-                    .Select(u => new { u.UserId, u.CounterId })
-                    .FirstOrDefaultAsync();
-                if (assignedStaff == null)
-                    throw new InvalidOperationException("Quầy đang mở nhưng chưa có nhân viên hoạt động.");
-                var counter = openCounters.First(c => c.Id == assignedStaff.CounterId);
-
-                // 1. Lấy cấu hình dãy số
-                var rule = await _context.NumberFomulars.FirstOrDefaultAsync(r => r.ServiceId == serviceId);
-                if (rule == null) throw new InvalidOperationException("Dịch vụ chưa thiết lập quy tắc cấp số."); // TKT-06
-
-                // 2. Lấy số thứ tự (STT) gần nhất trong ngày
-                // Tuỳ thuộc rule là dãy Chung hay Riêng mà điều kiện truy vấn tickets sẽ khác nhau. 
-                // Giả sử lấy số cao nhất hiện tại của dịch vụ:
-                var todayTicketNumbers = await _context.Tickets
-                    .Where(st => st.ServiceId == serviceId &&
-                                 st.UnitId == service.UnitId &&
-                                 st.IssuanceTime >= startOfDay &&
-                                 st.IssuanceTime < startOfNextDay)
-                    .Select(st => st.TicketNumber)
-                    .ToListAsync();
-
-                var lastNumber = todayTicketNumbers
-                    .Select(ExtractNumber)
-                    .DefaultIfEmpty(rule.StartNumber - 1)
-                    .Max();
-
-                int nextNumber = lastNumber + 1;
-
-                // Kiểm tra hết số (TKT-05)
-                var endNumber = rule.IsDailyLimitEnabled
-                    ? rule.DailyEndNumber ?? rule.EndNumber
-                    : rule.EndNumber;
-                if (nextNumber > endNumber)
+                try
                 {
-                    throw new InvalidOperationException($"Dịch vụ {service.ServiceName} đã cấp hết số thứ tự, vui lòng chọn dịch vụ khác hoặc quay lại sau.");
-                }
+                    // Tính lại thời gian cho mỗi lần thử
+                    var now = DateTimeOffset.UtcNow;
+                    var (startOfDay, startOfNextDay) = GetVietnamDayRange();
+                    var endOfDay = startOfNextDay.AddTicks(-1);
 
-                // Định dạng STT: Tiền tố (firstName) + Số + Hậu tố (lastName)
-                string formattedNumber = nextNumber.ToString("D4");
-                string fullTicketNumber = $"{rule.FirstName}{formattedNumber}{rule.LastName}".Trim();
+                    var nay = TimeZoneInfo.ConvertTime(
+                        now,
+                        GetVietnamTimeZone()
+                    ).TimeOfDay;
 
-                // 3. KSK-03: Tính thời gian chờ dự kiến
-                int? estimatedWait = null;
-                if (service.AverageTime > 0) // Kiểm tra nếu có cài thời gian xử lý
-                {
-                    var waitingCount = await _context.Tickets
-                        .CountAsync(st =>
+                    var service = await _context.Services
+                        .FirstOrDefaultAsync(s => s.Id == serviceId);
+
+                    if (service == null || !service.IsActive)
+                        throw new InvalidOperationException(
+                            "Dịch vụ không khả dụng."
+                        );
+
+                    var kiosk = await _context.Devices.FirstOrDefaultAsync(d =>
+                        d.DeviceId == kioskDeviceId &&
+                        d.UnitId == service.UnitId &&
+                        d.DeviceType.ToUpper() == "KIOSK" &&
+                        d.StatusActive == "AVAILABLE" &&
+                        d.Services.Any(s => s.Id == serviceId)
+                    );
+
+                    if (kiosk == null)
+                        throw new KeyNotFoundException(
+                            "Thiết bị kiosk không được phép cấp số cho dịch vụ này."
+                        );
+
+                    var hasWorkingSchedule = await _context.Shedules.AnyAsync(sh =>
+                        sh.ServiceId == serviceId &&
+                        sh.StartTime <= nay &&
+                        sh.EndTime > nay
+                    );
+
+                    if (!hasWorkingSchedule)
+                        throw new InvalidOperationException(
+                            "Dịch vụ hiện đang ngoài giờ hoạt động."
+                        );
+
+                    var openCounters = await _context.Counters
+                        .Where(c =>
+                            c.UnitId == service.UnitId &&
+                            c.IsActive &&
+                            c.Status == CounterStatus.Idle &&
+                            c.Services.Any(s =>
+                                s.Id == serviceId &&
+                                s.UnitId == service.UnitId
+                            )
+                        )
+                        .OrderBy(c => c.Id)
+                        .ToListAsync();
+
+                    if (openCounters.Count == 0)
+                        throw new InvalidOperationException(
+                            "Hiện không có quầy tiếp nhận dịch vụ."
+                        );
+
+                    var counterIds = openCounters.Select(c => c.Id).ToList();
+
+                    var assignedStaff = await _context.Users
+                        .Where(u =>
+                            u.UnitId == service.UnitId &&
+                            u.CounterId.HasValue &&
+                            counterIds.Contains(u.CounterId.Value) &&
+                            u.IsActive
+                        )
+                        .OrderBy(u => u.CounterId)
+                        .ThenBy(u => u.UserId)
+                        .Select(u => new { u.UserId, u.CounterId })
+                        .FirstOrDefaultAsync();
+
+                    if (assignedStaff == null)
+                        throw new InvalidOperationException(
+                            "Quầy đang mở nhưng chưa có nhân viên hoạt động."
+                        );
+
+                    var counter = openCounters.First(
+                        c => c.Id == assignedStaff.CounterId
+                    );
+
+                    // 1. Lấy quy tắc cấp số
+                    var rule = await _context.NumberFomulars
+                        .FirstOrDefaultAsync(r => r.ServiceId == serviceId);
+
+                    if (rule == null)
+                        throw new InvalidOperationException(
+                            "Dịch vụ chưa thiết lập quy tắc cấp số."
+                        );
+
+                    // 2. Đọc lại danh sách số đã cấp trong ngày
+                    // Luôn truy vấn lại khi Retry
+                    var todayTicketNumbers = await _context.Tickets
+                        .Where(st =>
+                            st.ServiceId == serviceId &&
+                            st.UnitId == service.UnitId &&
+                            st.IssuanceTime >= startOfDay &&
+                            st.IssuanceTime < startOfNextDay
+                        )
+                        .Select(st => st.TicketNumber)
+                        .ToListAsync();
+
+                    var lastNumber = todayTicketNumbers
+                        .Select(ExtractNumber)
+                        .DefaultIfEmpty(rule.StartNumber - 1)
+                        .Max();
+
+                    int nextNumber = lastNumber + 1;
+
+                    // 3. Kiểm tra hết số
+                    var endNumber = rule.IsDailyLimitEnabled
+                        ? rule.DailyEndNumber ?? rule.EndNumber
+                        : rule.EndNumber;
+
+                    if (nextNumber > endNumber)
+                        throw new InvalidOperationException(
+                            $"Dịch vụ {service.ServiceName} đã cấp hết số thứ tự."
+                        );
+
+                    // 4. Định dạng số
+                    string formattedNumber = nextNumber.ToString("D4");
+
+                    string fullTicketNumber =
+                        $"{rule.FirstName}{formattedNumber}{rule.LastName}".Trim();
+
+                    // 5. Tính thời gian chờ
+                    int? estimatedWait = null;
+
+                    if (service.AverageTime > 0)
+                    {
+                        var waitingCount = await _context.Tickets.CountAsync(st =>
                             st.ServiceId == serviceId &&
                             st.UnitId == service.UnitId &&
                             st.Status == "WAITING" &&
                             st.IssuanceTime >= startOfDay &&
-                            st.IssuanceTime < startOfNextDay);
+                            st.IssuanceTime < startOfNextDay
+                        );
 
-                    estimatedWait = service.AverageTime * waitingCount;
+                        estimatedWait = service.AverageTime * waitingCount;
+                    }
+
+                    // 6. Tạo ticket
+                    var newSticker = new Tickets
+                    {
+                        SttId = Guid.NewGuid().ToString(),
+                        UnitId = service.UnitId,
+                        ServiceId = service.Id,
+                        TicketNumber = fullTicketNumber,
+                        IssuanceTime = now.ToUniversalTime(),
+                        UseTime = endOfDay.ToUniversalTime(),
+                        CounterId = counter.Id,
+                        UserId = assignedStaff.UserId,
+                        Status = "WAITING",
+                        Stage = "WAITING_ASSIGN"
+                    };
+
+                    _context.Tickets.Add(newSticker);
+
+                    await _context.SaveChangesAsync();
+
+                    // 7. Commit
+                    await transaction.CommitAsync();
+
+                    // Chỉ lưu kết quả, chưa gửi SignalR ở đây
+                    committedUnitId = service.UnitId;
+
+                    receipt = new TicketReceiptDto
+                    {
+                        ticketNumber = fullTicketNumber,
+                        serviceName = service.ServiceName,
+                        issuedAt = newSticker.IssuanceTime,
+                        expiresAt = newSticker.UseTime,
+                        waitMinutes = estimatedWait,
+                        qrValue = $"https://yourdomain.com/evaluate?stt={fullTicketNumber}&unit={service.UnitId}"
+                    };
+
+                    // Thành công thì thoát vòng Retry
+                    break;
+                }
+                catch (Exception ex) when (IsSerializationFailure(ex))
+                {
+                    // Rollback transaction bị xung đột
+                    try
+                    {
+                        await transaction.RollbackAsync();
+                    }
+                    catch
+                    {
+                        // Transaction có thể đã bị PostgreSQL hủy
+                    }
+
+                    if (attempt == maxAttempts)
+                        throw;
+
+                    // Delay tăng dần: 200ms, 400ms
+                    await Task.Delay(200 * attempt);
+
+                    // Vòng lặp tiếp tục, tạo transaction mới
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            }
+
+            if (receipt == null)
+                throw new InvalidOperationException(
+                    "Không thể cấp số sau nhiều lần thử."
+                );
+
+            // Chỉ gửi SignalR đúng một lần sau khi Commit thành công
+            await _hubContext.Clients.All.SendAsync("TicketChanged", new
+            {
+                unitId = committedUnitId,
+                ticketNumber = receipt.ticketNumber
+            });
+
+            return receipt;
+        }
+
+
+        private static bool IsSerializationFailure(Exception ex)
+        {
+            var current = ex;
+
+            while (current != null)
+            {
+                if (current is PostgresException pg &&
+                    pg.SqlState == "40001")
+                {
+                    return true;
                 }
 
-                // 4. Lưu dữ liệu
-                var newSticker = new Tickets
-                {
-                    SttId = Guid.NewGuid().ToString(),
-                    UnitId = service.UnitId,
-                    ServiceId = service.Id,
-                    TicketNumber = fullTicketNumber,
-                    IssuanceTime = now.ToUniversalTime(),
-                    UseTime = endOfDay.ToUniversalTime(),
-                    CounterId = counter.Id,
-                    UserId = assignedStaff.UserId,
-                    Status = "WAITING", // Giai đoạn khởi tạo
-                    Stage = "WAITING_ASSIGN" // Hoặc Đã chỉ định quầy tùy chế độ chia
-                };
-
-                _context.Tickets.Add(newSticker);
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                await _hubContext.Clients.All.SendAsync("TicketChanged", new
-                {
-                    unitId = service.UnitId,
-                    ticketNumber = fullTicketNumber
-                });
-
-                return new TicketReceiptDto
-                {
-                    ticketNumber = fullTicketNumber,
-                    serviceName = service.ServiceName,
-                    issuedAt = newSticker.IssuanceTime,
-                    expiresAt = newSticker.UseTime,
-                    waitMinutes = estimatedWait,
-                    // Link giả định truyền STT để làm màn hình đánh giá quét QR
-                    qrValue = $"https://yourdomain.com/evaluate?stt={fullTicketNumber}&unit={service.UnitId}"
-                };
+                current = current.InnerException;
             }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
+
+            return false;
         }
+
 
         public async Task<List<KioskCounterOptionDto>> GetCounterOptionsAsync(string kioskDeviceId)
         {
