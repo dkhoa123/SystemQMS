@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -146,21 +147,25 @@ namespace SystemQMS.Services
                 t.Service.UnitId == unitId)
                 ?? throw new KeyNotFoundException("Không tìm thấy số thứ tự");
 
-            if (ticket.Stage != StageWaiting)
-                throw new InvalidOperationException("Số này không ở trạng thái chờ");
-
-            ticket.CounterId = counterId;
-            ticket.Status = StickerStatus.Processing;
-            ticket.Stage = StageProcessing;
-
-            _context.SaveChanges();
-            _hubContext.Clients.All.SendAsync("TicketChanged", new
+            if(ticket.Stage != "ACCEPTED")
             {
-                unitId,
-                ticketNumber = ticket.TicketNumber
-            }).GetAwaiter().GetResult();
 
-            return ToDto(ticket);
+                ticket.CounterId = counterId;
+                ticket.Status = StickerStatus.Processing;
+                ticket.Stage = StageProcessing;
+                _context.SaveChanges();
+                _hubContext.Clients.All.SendAsync("TicketChanged", new
+                {
+                    unitId,
+                    ticketNumber = ticket.TicketNumber
+                }).GetAwaiter().GetResult();
+
+                return ToDto(ticket);
+            }
+            else
+            {
+                throw new InvalidOperationException("Số thứ tự không ở trạng thái chờ hoặc đã được gán cho quầy khác.");
+            }
         }
 
         // Gọi N số kế tiếp trong hàng chờ, theo thứ tự cấp số
