@@ -112,7 +112,11 @@ if (allowedOrigins == null || allowedOrigins.Length == 0)
         "http://localhost:3000",
         "https://localhost:3000",
         "http://localhost:5173",
-        "https://localhost:5173"
+        "https://localhost:5173",
+        "https://alta-api:5094",
+        "http://alta-api:5094",
+        "https://localhost:5094",
+        "http://localhost:5094"
     };
 }
 

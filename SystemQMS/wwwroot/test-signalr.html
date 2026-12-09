@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SystemQMS - SignalR & Audio Test Console</title>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --code-bg: #020617;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            display: grid;
+            gap: 20px;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.4rem;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .card h2 {
+            margin: 0 0 14px;
+            font-size: 1.08rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.84rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            background: var(--code-bg);
+            color: var(--text);
+            font-size: 0.92rem;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 15px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #fff;
+            background: var(--primary);
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background: #475569;
+        }
+
+        button.secondary:hover:not(:disabled) {
+            background: #334155;
+        }
+
+        button.success {
+            background: #16a34a;
+        }
+
+        button.success:hover:not(:disabled) {
+            background: #15803d;
+        }
+
+        button.danger {
+            background: #dc2626;
+        }
+
+        button.danger:hover:not(:disabled) {
+            background: #b91c1c;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .badge.connected {
+            background: rgba(34, 197, 94, 0.16);
+            color: var(--success);
+        }
+
+        .badge.connecting {
+            background: rgba(245, 158, 11, 0.16);
+            color: var(--warning);
+        }
+
+        .badge.disconnected {
+            background: rgba(239, 68, 68, 0.16);
+            color: var(--danger);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .stat-box {
+            background: var(--code-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .stat-box .label {
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .stat-box .value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-top: 2px;
+            word-break: break-word;
+        }
+
+        .wav-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--code-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            min-height: 46px;
+        }
+
+        .wav-chip {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #cbd5e1;
+        }
+
+        .wav-chip.playing {
+            background: rgba(59, 130, 246, 0.25);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .log-box {
+            background: var(--code-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.82rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .log-entry {
+            padding: 6px 0;
+            border-bottom: 1px dashed #1e293b;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #64748b;
+        }
+
+        .log-event {
+            color: #60a5fa;
+            font-weight: 700;
+        }
+
+        .log-error {
+            color: #f87171;
+        }
+
+        .helper-text {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        details {
+            margin-top: 10px;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: rgba(2, 6, 23, 0.45);
+        }
+
+        summary {
+            cursor: pointer;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>SystemQMS - SignalR &amp; Audio Test Console</h1>
+                <div class="subtitle">Kiểm thử độc lập <code>/hubs/qms</code>, sự kiện <code>OnCallNumberAudio</code>, cấu hình hiển thị/âm thanh và phát file <code>.wav</code></div>
+            </div>
+            <div class="btn-row">
+                <span id="audioUnlockBadge" class="badge disconnected">Chưa mở khóa âm thanh</span>
+                <button id="unlockAudioBtn" class="success" type="button">Cho phép phát âm thanh</button>
+            </div>
+        </header>
+
+        <div class="grid-2">
+            <!-- 1. Kết nối SignalR -->
+            <section class="card">
+                <h2>
+                    <span>1. Kết nối SignalR (<code>/hubs/qms</code>)</span>
+                    <span id="connStatusBadge" class="badge disconnected">Mất kết nối</span>
+                </h2>
+
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="baseUrlInput">Backend Base URL</label>
+                        <input id="baseUrlInput" type="text" placeholder="https://alta-api:5094" />
+                    </div>
+                    <div class="field">
+                        <label for="unitIdInput">unitId (bắt buộc)</label>
+                        <input id="unitIdInput" type="number" min="1" value="1" />
+                    </div>
+                    <div class="field">
+                        <label for="counterIdGroupInput">counterId (tùy chọn)</label>
+                        <input id="counterIdGroupInput" type="number" min="1" placeholder="Để trống nếu chỉ join Unit" />
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button id="connectBtn" type="button">Kết nối &amp; Join Group</button>
+                    <button id="disconnectBtn" class="danger" type="button" disabled>Ngắt kết nối</button>
+                </div>
+                <div class="helper-text">
+                    Sau khi kết nối thành công tới <code>/hubs/qms</code>, trang sẽ gọi <code>invoke("JoinUnitGroup", unitId, counterId)</code> để tham gia <code>Unit_{unitId}</code> và <code>Counter_{counterId}</code> (nếu có).
+                </div>
+            </section>
+
+            <!-- 2. Kích hoạt gọi thử API -->
+            <section class="card">
+                <h2><span>2. Kích hoạt gọi thử API (thay thế Postman)</span></h2>
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="apiCounterIdInput">counterId</label>
+                        <input id="apiCounterIdInput" type="number" min="1" value="1" />
+                    </div>
+                    <div class="field">
+                        <label for="apiTicketNumberInput">ticketNumber</label>
+                        <input id="apiTicketNumberInput" type="text" value="A012" />
+                    </div>
+                    <div class="field">
+                        <label for="apiRepeatCountInput">repeatCount (1 - 3)</label>
+                        <input id="apiRepeatCountInput" type="number" min="1" max="3" value="1" />
+                    </div>
+                    <div class="field full">
+                        <label for="apiRouteInput">Endpoint gọi số phát âm thanh</label>
+                        <select id="apiRouteInput">
+                            <option value="/api/dsp/counters/{counterId}/play-audio">/api/dsp/counters/{counterId}/play-audio (route hiện tại của DspController)</option>
+                            <option value="/api/v1/dsp/counters/{counterId}/play-audio">/api/v1/dsp/counters/{counterId}/play-audio</option>
+                        </select>
+                    </div>
+                    <div class="field full">
+                        <label for="jwtTokenInput">JWT Bearer Token (bắt buộc vì DspController có [Authorize])</label>
+                        <input id="jwtTokenInput" type="password" placeholder="Dán token hoặc dùng mục Đăng nhập nhanh bên dưới..." />
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button id="triggerApiBtn" type="button">Gửi POST /api/v1/dsp/counters/{counterId}/play-audio</button>
+                    <span id="apiStatusText" class="helper-text" style="margin-top:0;"></span>
+                </div>
+
+                <details>
+                    <summary>Đăng nhập nhanh để lấy JWT Token (<code>POST /api/Auth/login</code>)</summary>
+                    <div class="form-grid" style="margin-top:10px;">
+                        <div class="field">
+                            <label for="loginUserInput">userName</label>
+                            <input id="loginUserInput" type="text" placeholder="username" />
+                        </div>
+                        <div class="field">
+                            <label for="loginPassInput">password</label>
+                            <input id="loginPassInput" type="password" placeholder="password" />
+                        </div>
+                    </div>
+                    <button id="loginBtn" class="secondary" type="button">Đăng nhập &amp; Lưu Token</button>
+                </details>
+            </section>
+        </div>
+
+        <!-- 3. Lắng nghe sự kiện & Phát âm thanh -->
+        <section class="card">
+            <h2>
+                <span>3. Sự kiện <code>OnCallNumberAudio</code> &amp; Trình phát âm thanh tuần tự</span>
+                <span id="playerStateText" class="helper-text" style="margin:0;">Đang chờ sự kiện...</span>
+            </h2>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="label">ticketNumber</div>
+                    <div id="dispTicketNumber" class="value">-</div>
+                </div>
+                <div class="stat-box">
+                    <div class="label">counterName</div>
+                    <div id="dispCounterName" class="value">-</div>
+                </div>
+                <div class="stat-box">
+                    <div class="label">readingSpeed</div>
+                    <div id="dispReadingSpeed" class="value">-</div>
+                </div>
+                <div class="stat-box">
+                    <div class="label">repeatCount</div>
+                    <div id="dispRepeatCount" class="value">-</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <label>Danh sách file <code>.wav</code> (<code>audioFiles</code>):</label>
+                <div id="wavListContainer" class="wav-list">
+                    <span class="helper-text" style="margin:0;">Chưa có dữ liệu audioFiles.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Log Realtime -->
+        <section class="card">
+            <h2>
+                <span>4. Nhật ký sự kiện Realtime (<code>OnCallNumberAudio</code>, <code>OnDisplayConfigChanged</code>, <code>OnAudioConfigChanged</code>, <code>TicketChanged</code>)</span>
+                <button id="clearLogBtn" class="secondary" type="button">Xóa log</button>
+            </h2>
+            <div id="logContainer" class="log-box"></div>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            const DEFAULT_BASE_URL = window.location.protocol.startsWith("http")
+                ? window.location.origin
+                : "https://alta-api:5094";
+
+            const baseUrlInput = document.getElementById("baseUrlInput");
+            const unitIdInput = document.getElementById("unitIdInput");
+            const counterIdGroupInput = document.getElementById("counterIdGroupInput");
+            const connectBtn = document.getElementById("connectBtn");
+            const disconnectBtn = document.getElementById("disconnectBtn");
+            const connStatusBadge = document.getElementById("connStatusBadge");
+
+            const unlockAudioBtn = document.getElementById("unlockAudioBtn");
+            const audioUnlockBadge = document.getElementById("audioUnlockBadge");
+            const playerStateText = document.getElementById("playerStateText");
+
+            const dispTicketNumber = document.getElementById("dispTicketNumber");
+            const dispCounterName = document.getElementById("dispCounterName");
+            const dispReadingSpeed = document.getElementById("dispReadingSpeed");
+            const dispRepeatCount = document.getElementById("dispRepeatCount");
+            const wavListContainer = document.getElementById("wavListContainer");
+
+            const apiCounterIdInput = document.getElementById("apiCounterIdInput");
+            const apiTicketNumberInput = document.getElementById("apiTicketNumberInput");
+            const apiRepeatCountInput = document.getElementById("apiRepeatCountInput");
+            const apiRouteInput = document.getElementById("apiRouteInput");
+            const jwtTokenInput = document.getElementById("jwtTokenInput");
+            const triggerApiBtn = document.getElementById("triggerApiBtn");
+            const apiStatusText = document.getElementById("apiStatusText");
+
+            const loginUserInput = document.getElementById("loginUserInput");
+            const loginPassInput = document.getElementById("loginPassInput");
+            const loginBtn = document.getElementById("loginBtn");
+
+            const logContainer = document.getElementById("logContainer");
+            const clearLogBtn = document.getElementById("clearLogBtn");
+
+            baseUrlInput.value = DEFAULT_BASE_URL;
+            jwtTokenInput.value = localStorage.getItem("qms_test_jwt") || "";
+
+            let connection = null;
+            let audioUnlocked = false;
+            let isPlayingQueue = false;
+            const audioQueue = [];
+
+            function getBaseUrl() {
+                return (baseUrlInput.value || DEFAULT_BASE_URL).trim().replace(/\/+$/, "");
+            }
+
+            function appendLog(eventName, payload, isError = false) {
+                const entry = document.createElement("div");
+                entry.className = "log-entry";
+
+                const time = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+                const body = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+
+                entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="${isError ? "log-error" : "log-event"}">${escapeHtml(eventName)}</span>\n${escapeHtml(body)}`;
+                logContainer.prepend(entry);
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            function setConnectionState(state, text) {
+                connStatusBadge.className = `badge ${state}`;
+                connStatusBadge.textContent = text;
+                const isConnected = state === "connected";
+                connectBtn.disabled = isConnected || state === "connecting";
+                disconnectBtn.disabled = state === "disconnected";
+            }
+
+            function markAudioUnlocked() {
+                audioUnlocked = true;
+                audioUnlockBadge.className = "badge connected";
+                audioUnlockBadge.textContent = "Đã cho phép phát âm thanh";
+            }
+
+            unlockAudioBtn.addEventListener("click", async () => {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        const ctx = new AudioCtx();
+                        if (ctx.state === "suspended") {
+                            await ctx.resume();
+                        }
+                        const buffer = ctx.createBuffer(1, 1, 22050);
+                        const source = ctx.createBufferSource();
+                        source.buffer = buffer;
+                        source.connect(ctx.destination);
+                        source.start(0);
+                    }
+
+                    const probe = new Audio(`${getBaseUrl()}/AudioConfigs/welcome.wav`);
+                    probe.volume = 0;
+                    await probe.play().catch(() => {});
+                    probe.pause();
+                    probe.currentTime = 0;
+
+                    markAudioUnlocked();
+                    appendLog("AUDIO_UNLOCK", "Trình duyệt đã được mở khóa autoplay policy.");
+                } catch (err) {
+                    appendLog("AUDIO_UNLOCK_ERROR", err.message || String(err), true);
+                }
+            });
+
+            function buildFullAudioUrl(filePath) {
+                if (/^https?:\/\//i.test(filePath)) return filePath;
+                const normalized = filePath.startsWith("/") ? filePath : `/${filePath}`;
+                return `${getBaseUrl()}${normalized}`;
+            }
+
+            function playSingleWav(url, speed) {
+                return new Promise((resolve) => {
+                    const audio = new Audio(url);
+                    audio.playbackRate = speed;
+                    audio.defaultPlaybackRate = speed;
+                    if ("preservesPitch" in audio) {
+                        audio.preservesPitch = true;
+                    }
+
+                    const finish = () => {
+                        audio.onended = null;
+                        audio.onerror = null;
+                        resolve();
+                    };
+
+                    audio.onended = finish;
+                    audio.onerror = () => {
+                        appendLog("AUDIO_FILE_ERROR", `Không phát được file: ${url}`, true);
+                        finish();
+                    };
+
+                    audio.play().catch((err) => {
+                        appendLog("AUDIO_AUTOPLAY_BLOCKED", `Trình duyệt chặn phát (${url}): ${err.message}. Hãy bấm nút "Cho phép phát âm thanh".`, true);
+                        finish();
+                    });
+                });
+            }
+
+            function renderAudioEvent(data) {
+                const ticketNumber = data.ticketNumber ?? data.TicketNumber ?? "-";
+                const counterName = data.counterName ?? data.CounterName ?? "-";
+                const readingSpeed = Number(data.readingSpeed ?? data.ReadingSpeed ?? 1.0) || 1.0;
+                const repeatCount = Math.max(1, Number(data.repeatCount ?? data.RepeatCount ?? 1) || 1);
+                const audioFiles = data.audioFiles ?? data.AudioFiles ?? [];
+
+                dispTicketNumber.textContent = ticketNumber;
+                dispCounterName.textContent = counterName;
+                dispReadingSpeed.textContent = `${readingSpeed}x`;
+                dispRepeatCount.textContent = `${repeatCount} lần`;
+
+                wavListContainer.innerHTML = "";
+                if (!audioFiles.length) {
+                    wavListContainer.innerHTML = '<span class="helper-text" style="margin:0;">Danh sách audioFiles trống.</span>';
+                    return;
+                }
+
+                audioFiles.forEach((file, idx) => {
+                    const chip = document.createElement("span");
+                    chip.className = "wav-chip";
+                    chip.dataset.index = String(idx);
+                    chip.textContent = file;
+                    wavListContainer.appendChild(chip);
+                });
+            }
+
+            async function processAudioQueue() {
+                if (isPlayingQueue) return;
+                isPlayingQueue = true;
+
+                try {
+                    while (audioQueue.length > 0) {
+                        const data = audioQueue.shift();
+                        renderAudioEvent(data);
+
+                        const readingSpeed = Number(data.readingSpeed ?? data.ReadingSpeed ?? 1.0) || 1.0;
+                        const repeatCount = Math.max(1, Number(data.repeatCount ?? data.RepeatCount ?? 1) || 1);
+                        const audioFiles = data.audioFiles ?? data.AudioFiles ?? [];
+
+                        if (!audioFiles.length) continue;
+
+                        for (let repeat = 1; repeat <= repeatCount; repeat++) {
+                            for (let i = 0; i < audioFiles.length; i++) {
+                                const chips = wavListContainer.querySelectorAll(".wav-chip");
+                                chips.forEach((c) => c.classList.remove("playing"));
+                                if (chips[i]) chips[i].classList.add("playing");
+
+                                playerStateText.textContent = `Đang phát lượt ${repeat}/${repeatCount} (${i + 1}/${audioFiles.length})...`;
+                                const url = buildFullAudioUrl(audioFiles[i]);
+                                await playSingleWav(url, readingSpeed);
+                            }
+                        }
+
+                        wavListContainer.querySelectorAll(".wav-chip").forEach((c) => c.classList.remove("playing"));
+                    }
+                } finally {
+                    isPlayingQueue = false;
+                    playerStateText.textContent = "Hoàn tất phát âm thanh.";
+                }
+            }
+
+            function enqueueAudioEvent(data) {
+                audioQueue.push(data);
+                processAudioQueue();
+            }
+
+            async function joinGroups() {
+                if (!connection) return;
+                const unitId = parseInt(unitIdInput.value, 10);
+                if (!Number.isInteger(unitId) || unitId <= 0) {
+                    throw new Error("unitId phải là số nguyên dương.");
+                }
+
+                const rawCounterId = counterIdGroupInput.value.trim();
+                const counterId = rawCounterId ? parseInt(rawCounterId, 10) : null;
+                if (rawCounterId && (!Number.isInteger(counterId) || counterId <= 0)) {
+                    throw new Error("counterId phải là số nguyên dương hoặc để trống.");
+                }
+
+                await connection.invoke("JoinUnitGroup", unitId, counterId);
+                appendLog("JOIN_GROUP", {
+                    hubMethod: "JoinUnitGroup",
+                    unitId,
+                    counterId,
+                    groups: counterId ? [`Unit_${unitId}`, `Counter_${counterId}`] : [`Unit_${unitId}`]
+                });
+            }
+
+            connectBtn.addEventListener("click", async () => {
+                if (!window.signalR) {
+                    appendLog("SIGNALR_ERROR", "Không tải được thư viện @microsoft/signalr từ CDN.", true);
+                    return;
+                }
+
+                if (connection) {
+                    await connection.stop().catch(() => {});
+                    connection = null;
+                }
+
+                const hubUrl = `${getBaseUrl()}/hubs/qms`;
+                const token = jwtTokenInput.value.trim();
+
+                setConnectionState("connecting", "Đang kết nối...");
+
+                connection = new signalR.HubConnectionBuilder()
+                    .withUrl(hubUrl, token ? { accessTokenFactory: () => token } : {})
+                    .withAutomaticReconnect()
+                    .configureLogging(signalR.LogLevel.Information)
+                    .build();
+
+                connection.on("OnCallNumberAudio", (data) => {
+                    appendLog("OnCallNumberAudio", data);
+                    enqueueAudioEvent(data || {});
+                });
+
+                connection.on("OnDisplayConfigChanged", (data) => {
+                    appendLog("OnDisplayConfigChanged", data ?? { message: "Display config updated (no payload)" });
+                });
+
+                connection.on("OnAudioConfigChanged", (data) => {
+                    appendLog("OnAudioConfigChanged", data ?? { message: "Audio config updated" });
+                });
+
+                connection.on("TicketChanged", (data) => {
+                    appendLog("TicketChanged", data);
+                });
+
+                connection.onreconnecting((err) => {
+                    setConnectionState("connecting", "Đang kết nối lại...");
+                    appendLog("SIGNALR_RECONNECTING", err ? err.message : "Mất kết nối tạm thời...", true);
+                });
+
+                connection.onreconnected(async () => {
+                    setConnectionState("connected", "Đã kết nối");
+                    try {
+                        await joinGroups();
+                    } catch (err) {
+                        appendLog("REJOIN_GROUP_ERROR", err.message || String(err), true);
+                    }
+                });
+
+                connection.onclose((err) => {
+                    setConnectionState("disconnected", "Mất kết nối");
+                    if (err) {
+                        appendLog("SIGNALR_CLOSED", err.message || String(err), true);
+                    } else {
+                        appendLog("SIGNALR_CLOSED", "Đã ngắt kết nối.");
+                    }
+                });
+
+                try {
+                    await connection.start();
+                    setConnectionState("connected", "Đã kết nối");
+                    appendLog("SIGNALR_CONNECTED", `Kết nối thành công tới ${hubUrl}`);
+                    await joinGroups();
+                } catch (err) {
+                    setConnectionState("disconnected", "Mất kết nối");
+                    appendLog("SIGNALR_CONNECT_ERROR", err.message || String(err), true);
+                }
+            });
+
+            disconnectBtn.addEventListener("click", async () => {
+                if (!connection) return;
+                try {
+                    await connection.stop();
+                } finally {
+                    setConnectionState("disconnected", "Mất kết nối");
+                }
+            });
+
+            loginBtn.addEventListener("click", async () => {
+                const userName = loginUserInput.value.trim();
+                const password = loginPassInput.value;
+                if (!userName || !password) {
+                    appendLog("LOGIN_ERROR", "Vui lòng nhập userName và password.", true);
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`${getBaseUrl()}/api/Auth/login`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ userName, password })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        appendLog("LOGIN_FAILED", { status: res.status, data }, true);
+                        return;
+                    }
+
+                    const token = data.token || data.Token || "";
+                    jwtTokenInput.value = token;
+                    localStorage.setItem("qms_test_jwt", token);
+                    appendLog("LOGIN_OK", "Đã lấy JWT Token và lưu vào ô Token.");
+                } catch (err) {
+                    appendLog("LOGIN_ERROR", err.message || String(err), true);
+                }
+            });
+
+            triggerApiBtn.addEventListener("click", async () => {
+                const counterId = parseInt(apiCounterIdInput.value, 10);
+                const ticketNumber = apiTicketNumberInput.value.trim();
+                const repeatCount = Math.min(3, Math.max(1, parseInt(apiRepeatCountInput.value, 10) || 1));
+
+                if (!Number.isInteger(counterId) || counterId <= 0) {
+                    appendLog("API_VALIDATION", "counterId phải là số nguyên dương.", true);
+                    return;
+                }
+                if (!ticketNumber) {
+                    appendLog("API_VALIDATION", "Vui lòng nhập ticketNumber.", true);
+                    return;
+                }
+
+                const routeTemplate = apiRouteInput.value;
+                const url = `${getBaseUrl()}${routeTemplate.replace("{counterId}", String(counterId))}`;
+                const token = jwtTokenInput.value.trim();
+                if (token) {
+                    localStorage.setItem("qms_test_jwt", token);
+                }
+
+                const headers = { "Content-Type": "application/json" };
+                if (token) {
+                    headers["Authorization"] = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
+                }
+
+                apiStatusText.textContent = "Đang gửi...";
+                try {
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers,
+                        body: JSON.stringify({ ticketNumber, repeatCount })
+                    });
+
+                    const text = await res.text();
+                    let body;
+                    try {
+                        body = text ? JSON.parse(text) : {};
+                    } catch {
+                        body = text;
+                    }
+
+                    if (!res.ok) {
+                        apiStatusText.textContent = `Lỗi HTTP ${res.status}`;
+                        appendLog(`HTTP_POST_ERROR (${res.status})`, { url, body }, true);
+                        return;
+                    }
+
+                    apiStatusText.textContent = `Thành công (${res.status})`;
+                    appendLog(`HTTP_POST_OK (${res.status})`, { url, body });
+                } catch (err) {
+                    apiStatusText.textContent = "Lỗi mạng / CORS";
+                    appendLog("HTTP_POST_NETWORK_ERROR", { url, error: err.message || String(err) }, true);
+                }
+            });
+
+            clearLogBtn.addEventListener("click", () => {
+                logContainer.innerHTML = "";
+            });
+        })();
+    </script>
+</body>
+</html>

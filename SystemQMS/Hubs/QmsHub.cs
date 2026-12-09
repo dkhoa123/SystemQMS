@@ -52,10 +52,17 @@ namespace SystemQMS.Hubs
             return base.OnDisconnectedAsync(exception);
         }
 
-        public async Task JoinUnitGroup(int unitId)
+        public async Task JoinUnitGroup(int unitId, int? counterId = null)
         {
-            if (unitId <= 0) return;
-            await AddConnectionToGroupAsync(Context.ConnectionId, GetUnitGroupName(unitId));
+            if (unitId > 0)
+            {
+                await AddConnectionToGroupAsync(Context.ConnectionId, GetUnitGroupName(unitId));
+            }
+
+            if (counterId.HasValue && counterId.Value > 0)
+            {
+                await AddConnectionToGroupAsync(Context.ConnectionId, GetCounterGroupName(counterId.Value));
+            }
         }
 
         public async Task LeaveUnitGroup(int unitId)
