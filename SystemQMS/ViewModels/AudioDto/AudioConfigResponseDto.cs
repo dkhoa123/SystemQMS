@@ -37,7 +37,6 @@
     }
     public class PlayAudioRequestDto
     {
-        public string? SttId { get; set; }
         public string? TicketNumber { get; set; }
         public int? RepeatCount { get; set; }
     }

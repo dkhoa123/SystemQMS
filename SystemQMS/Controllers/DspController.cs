@@ -9,7 +9,7 @@ using SystemQMS.ViewModels.DspDto;
 namespace SystemQMS.System.Controllers
 {
     [ApiController]
-    [Route("api/v1/dsp")]
+    [Route("api/dsp")]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class DspController : ControllerBase
     {
@@ -35,36 +35,27 @@ namespace SystemQMS.System.Controllers
         [HttpPost("counters/{counterId:int}/play-audio")]
         public async Task<ActionResult<AudioCallEventDto>> PlayCallAudio(
     int counterId,
-    [FromQuery] string? sttId,
-    [FromQuery] string? ticketNumber,
-    [FromQuery] int? repeatCount,
-    [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] PlayAudioRequestDto? body)
+    [FromBody] PlayAudioRequestDto request)
         {
             if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
-            var resolvedIdentifier = sttId
-                ?? body?.SttId
-                ?? ticketNumber
-                ?? body?.TicketNumber;
-
-            if (string.IsNullOrWhiteSpace(resolvedIdentifier))
+            if (request == null || string.IsNullOrWhiteSpace(request.TicketNumber))
             {
-                return BadRequest(new { message = "Thiếu tham số sttId hoặc ticketNumber." });
+                return BadRequest(new { message = "Thiếu tham số ticketNumber." });
             }
 
-            int finalRepeat = repeatCount ?? body?.RepeatCount ?? 1;
-            finalRepeat = Math.Clamp(finalRepeat, 1, 3);
+            int finalRepeat = Math.Clamp(request.RepeatCount ?? 1, 1, 3);
 
             var result = await _dspService.TriggerCallAudioAsync(
                 unitId,
                 counterId,
-                resolvedIdentifier,
+                request.TicketNumber.Trim(),
                 finalRepeat);
 
             if (result == null)
             {
-                return NotFound(new { message = "Không tìm thấy quầy hoặc thông tin vé tương ứng với sttId." });
+                return NotFound(new { message = "Không tìm thấy quầy tương ứng." });
             }
 
             return Ok(result);

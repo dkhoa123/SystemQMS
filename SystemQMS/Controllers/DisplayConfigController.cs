@@ -7,7 +7,7 @@ using SystemQMS.Services.Interface;
 using SystemQMS.ViewModels.AudioDto;
 
 [ApiController]
-[Route("alta-api/api/configs/display")]
+[Route("api/configs/display")]
 [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 public class DisplayConfigController : ControllerBase
 {
