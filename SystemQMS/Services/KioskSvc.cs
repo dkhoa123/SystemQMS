@@ -47,8 +47,20 @@ namespace SystemQMS.Services
         private static int ExtractNumber(string? ticketNumber)
         {
             if (string.IsNullOrWhiteSpace(ticketNumber)) return 0;
-            var digits = new string(ticketNumber.Reverse().TakeWhile(char.IsDigit).Reverse().ToArray());
-            return int.TryParse(digits, out var number) ? number : 0;
+
+            // Ticket numbers use D4 formatting and the configured value is capped
+            // at 6 digits. Pick that numeric segment so suffixes (including digits)
+            // do not become part of the sequence number.
+            var digitGroups = global::System.Text.RegularExpressions.Regex
+                .Matches(ticketNumber, @"\d+")
+                .Select(match => match.Value)
+                .Where(value => value.Length is >= 4 and <= 6)
+                .ToList();
+
+            return digitGroups.Count > 0 &&
+                   int.TryParse(digitGroups[0], out var number)
+                ? number
+                : 0;
         }
 
         public List<ServiceKioskDto> GetServiceKiosks(string kioskDeviceId)
@@ -168,7 +180,6 @@ namespace SystemQMS.Services
 
                 try
                 {
-                    await Task.Delay(5000);
                     // Tính lại thời gian cho mỗi lần thử
                     var now = DateTimeOffset.UtcNow;
                     var (startOfDay, startOfNextDay) = GetVietnamDayRange();
@@ -261,6 +272,9 @@ namespace SystemQMS.Services
                             "Dịch vụ chưa thiết lập quy tắc cấp số."
                         );
 
+                    var numberSettings = await _context.TicketNumberSettings
+                        .FirstOrDefaultAsync(x => x.UnitId == service.UnitId);
+
                     // 2. Đọc lại danh sách số đã cấp trong ngày
                     // Luôn truy vấn lại khi Retry
                     var todayTicketNumbers = await _context.Tickets
@@ -273,18 +287,39 @@ namespace SystemQMS.Services
                         .Select(st => st.TicketNumber)
                         .ToListAsync();
 
-                    var lastNumber = todayTicketNumbers
-                        .Select(ExtractNumber)
-                        .DefaultIfEmpty(rule.StartNumber - 1)
-                        .Max();
+                    int nextNumber;
+                    int endNumber;
+                    var useSystemRange = string.Equals(
+                        numberSettings?.RangeMode,
+                        "system",
+                        StringComparison.OrdinalIgnoreCase);
 
-                    int nextNumber = lastNumber + 1;
+                    if (useSystemRange)
+                    {
+                        var start = numberSettings!.SystemStartNumber;
+                        if (numberSettings.SystemCurrentNumber < start - 1 ||
+                            numberSettings.SystemCurrentNumber > numberSettings.SystemEndNumber)
+                        {
+                            numberSettings.SystemCurrentNumber = start - 1;
+                        }
+
+                        nextNumber = numberSettings.SystemCurrentNumber + 1;
+                        endNumber = numberSettings.SystemEndNumber;
+                    }
+                    else
+                    {
+                        var lastNumber = todayTicketNumbers
+                            .Select(ExtractNumber)
+                            .DefaultIfEmpty(rule.StartNumber - 1)
+                            .Max();
+
+                        nextNumber = Math.Max(rule.StartNumber, lastNumber + 1);
+                        endNumber = rule.IsDailyLimitEnabled
+                            ? rule.DailyEndNumber ?? rule.EndNumber
+                            : rule.EndNumber;
+                    }
 
                     // 3. Kiểm tra hết số
-                    var endNumber = rule.IsDailyLimitEnabled
-                        ? rule.DailyEndNumber ?? rule.EndNumber
-                        : rule.EndNumber;
-
                     if (nextNumber > endNumber)
                         throw new InvalidOperationException(
                             $"Dịch vụ {service.ServiceName} đã cấp hết số thứ tự."
@@ -292,9 +327,37 @@ namespace SystemQMS.Services
 
                     // 4. Định dạng số
                     string formattedNumber = nextNumber.ToString("D4");
+                    var prefix = "";
+                    var suffix = "";
+                    var prefixMode = numberSettings?.PrefixMode ?? "prefix";
+                    var configuredCodeOrPrefix = numberSettings?.UseServiceCode == true
+                        ? service.ServiceId
+                        : (!string.IsNullOrWhiteSpace(rule.Prefix)
+                            ? rule.Prefix
+                            : rule.FirstName);
 
-                    string fullTicketNumber =
-                        $"{rule.FirstName}{formattedNumber}{rule.LastName}".Trim();
+                    switch (prefixMode.ToLowerInvariant())
+                    {
+                        case "none":
+                            break;
+                        case "suffix":
+                            suffix = numberSettings?.CustomPrefix?.Trim() ?? "";
+                            break;
+                        case "custom":
+                            prefix = numberSettings?.CustomPrefix?.Trim() ?? "";
+                            break;
+                        case "prefix":
+                        default:
+                            prefix = configuredCodeOrPrefix?.Trim() ?? "";
+                            break;
+                    }
+
+                    string fullTicketNumber = $"{prefix}{formattedNumber}{suffix}";
+
+                    if (useSystemRange)
+                    {
+                        numberSettings!.SystemCurrentNumber = nextNumber;
+                    }
 
                     // 5. Tính thời gian chờ
                     int? estimatedWait = null;
