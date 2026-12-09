@@ -81,9 +81,7 @@ namespace SystemQMS.Services
 
             await _context.SaveChangesAsync();
 
-            await _hubContext.Clients.Group($"Unit_{unitId}").SendAsync("OnDisplayConfigChanged");
-
-            return await GetDisplayConfigAsync(unitId);
+            return await NotifyDisplayConfigChangedAsync(unitId);
         }
 
         public async Task ResetDisplayFieldAsync(int unitId, string fieldName)
@@ -107,7 +105,7 @@ namespace SystemQMS.Services
                     break;
             }
             await _context.SaveChangesAsync();
-            await _hubContext.Clients.Group($"Unit_{unitId}").SendAsync("OnDisplayConfigChanged");
+            await NotifyDisplayConfigChangedAsync(unitId);
         }
 
         public async Task UpdateAudioConfigAsync(int unitId, int templateId)
@@ -131,6 +129,7 @@ namespace SystemQMS.Services
             }
 
             await _context.SaveChangesAsync();
+            await NotifyAudioConfigChangedAsync(unitId, config);
         }
 
         private async Task<string> SaveFileAsync(IFormFile file, string folder)
@@ -195,12 +194,27 @@ namespace SystemQMS.Services
             }
 
             await _context.SaveChangesAsync();
+            await NotifyAudioConfigChangedAsync(unitId, config);
+        }
 
-            await _hubContext.Clients.Group($"Unit_{unitId}").SendAsync("OnAudioConfigChanged", new
-            {
-                TemplateId = config.ActiveAudioTemplateId,
-                ReadingSpeed = config.ReadingSpeed
-            });
+        private async Task<DisplayConfigResponseDto> NotifyDisplayConfigChangedAsync(int unitId)
+        {
+            var updatedConfig = await GetDisplayConfigAsync(unitId);
+            await _hubContext.Clients
+                .Group(QmsHub.GetUnitGroupName(unitId))
+                .SendAsync("OnDisplayConfigChanged", updatedConfig);
+            return updatedConfig;
+        }
+
+        private Task NotifyAudioConfigChangedAsync(int unitId, UnitConfig config)
+        {
+            return _hubContext.Clients
+                .Group(QmsHub.GetUnitGroupName(unitId))
+                .SendAsync("OnAudioConfigChanged", new AudioConfigResponseDto
+                {
+                    TemplateId = config.ActiveAudioTemplateId ?? 1,
+                    ReadingSpeed = config.ReadingSpeed
+                });
         }
     }        
 }

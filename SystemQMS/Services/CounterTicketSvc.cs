@@ -57,12 +57,22 @@ namespace SystemQMS.Services
 
             counter.Status = CounterStatus.Serving;
             await _context.SaveChangesAsync();
-            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
 
-            var (templateId, audioSequence) = await BuildAudioSequenceAsync(counter, ticket.TicketNumber);
+            await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "TicketChanged", new
+            {
+                unitId,
+                counterId,
+                sttId = ticket.SttId,
+                ticketNumber = ticket.TicketNumber,
+                status = ticket.Status
+            });
+
+            var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(counter, ticket.TicketNumber);
+            await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "OnCallNumberAudio", audioEvent);
+
             var response = MapToDto(ticket, counter.CounterName, null);
-            response.audioTemplateId = templateId;
-            response.audioSequence = audioSequence;
+            response.audioTemplateId = audioEvent.TemplateId;
+            response.audioSequence = audioEvent.AudioFiles;
 
             return (true, $"Đang gọi số phiếu {ticket.SttId}.", response);
         }
@@ -104,15 +114,23 @@ namespace SystemQMS.Services
                 counter.Status = CounterStatus.Serving;
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
-                await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId });
+
+                await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "TicketChanged", new
+                {
+                    unitId,
+                    counterId,
+                    ticketNumbers = tickets.Select(t => t.TicketNumber).ToList()
+                });
 
                 var response = new List<TicketOperationResponseDto>();
                 foreach (var t in tickets)
                 {
                     var mapped = MapToDto(t, counter.CounterName, null);
-                    var (templateId, audioSequence) = await BuildAudioSequenceAsync(counter, t.TicketNumber);
-                    mapped.audioTemplateId = templateId;
-                    mapped.audioSequence = audioSequence;
+                    var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(counter, t.TicketNumber);
+                    await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "OnCallNumberAudio", audioEvent);
+
+                    mapped.audioTemplateId = audioEvent.TemplateId;
+                    mapped.audioSequence = audioEvent.AudioFiles;
                     response.Add(mapped);
                 }
 
@@ -156,7 +174,14 @@ namespace SystemQMS.Services
             }
 
             await _context.SaveChangesAsync();
-            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
+            await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "TicketChanged", new
+            {
+                unitId,
+                counterId,
+                sttId = ticket.SttId,
+                ticketNumber = ticket.TicketNumber,
+                status = ticket.Status
+            });
             return (true, $"Đã hoàn thành phục vụ phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
         }
 
@@ -192,7 +217,14 @@ namespace SystemQMS.Services
             }
 
             await _context.SaveChangesAsync();
-            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
+            await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "TicketChanged", new
+            {
+                unitId,
+                counterId,
+                sttId = ticket.SttId,
+                ticketNumber = ticket.TicketNumber,
+                status = ticket.Status
+            });
             return (true, $"Đã ghi nhận khách vắng mặt cho phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
         }
 
@@ -233,30 +265,26 @@ namespace SystemQMS.Services
             if (counter != null) counter.Status = CounterStatus.Serving;
 
             await _context.SaveChangesAsync();
-            await _hubContext.Clients.All.SendAsync("TicketChanged", new { unitId, ticketNumber = ticket.TicketNumber });
+            await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "TicketChanged", new
+            {
+                unitId,
+                counterId,
+                sttId = ticket.SttId,
+                ticketNumber = ticket.TicketNumber,
+                status = ticket.Status
+            });
 
             var response = MapToDto(ticket, counter?.CounterName, null);
             if (counter != null)
             {
-                var (templateId, audioSequence) = await BuildAudioSequenceAsync(counter, ticket.TicketNumber);
-                response.audioTemplateId = templateId;
-                response.audioSequence = audioSequence;
+                var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(counter, ticket.TicketNumber);
+                await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "OnCallNumberAudio", audioEvent);
+
+                response.audioTemplateId = audioEvent.TemplateId;
+                response.audioSequence = audioEvent.AudioFiles;
             }
 
             return (true, $"Đang gọi lại số phiếu {ticket.SttId}.", response);
-        }
-
-        private async Task<(int templateId, List<string> audioSequence)> BuildAudioSequenceAsync(Counter counter, string ticketNumber)
-        {
-            var configuredTemplateId = await _context.UnitConfigs
-                .AsNoTracking()
-                .Where(x => x.UnitId == counter.UnitId)
-                .Select(x => x.ActiveAudioTemplateId)
-                .FirstOrDefaultAsync();
-
-            var templateId = configuredTemplateId ?? 1;
-            var sequence = _audioMappingSvc.BuildAudioSequence(ticketNumber, counter.CounterName ?? counter.CounterId, templateId);
-            return (templateId, sequence);
         }
 
         // Helper Map Entity sang DTO

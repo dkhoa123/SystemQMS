@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MQTTnet;
 using System.Text;
+using SystemQMS.Hubs;
 using SystemQMS.Models;
 using SystemQMS.Services;
 using SystemQMS.Services.Interface;
@@ -33,6 +34,19 @@ builder.Services
             ValidateAudience = false,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/qms"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
         };
     });
 builder.Services.AddAuthorization();
@@ -74,28 +88,40 @@ builder.Services.AddScoped<IEmailSvc, EmailSvc>();
 
 builder.Services.AddScoped<IReviewSvc, ReviewSvc>();
 
-//var certPath = Path.Combine(
-//    builder.Environment.ContentRootPath,
-//    "certs",
-//    "alta-api.pfx");
-//builder.WebHost.ConfigureKestrel(options =>
-//{
-//    options.ListenAnyIP(5094, listen =>
-//    {
-//        listen.UseHttps(certPath, "P@ssword2026");
-//    });
-//});
+var certPath = Path.Combine(
+    builder.Environment.ContentRootPath,
+    "certs",
+    "alta-api.pfx");
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenAnyIP(5094, listen =>
+    {
+        listen.UseHttps(certPath, "P@ssword2026");
+    });
+});
 
 // Job nền: tự nhận chuyển quầy quá hạn + mở lại quầy qua ngày mới
 builder.Services.AddHostedService<OprBackgroundSvc>();
 builder.Services.AddScoped<IDashboardSvc, DashboardSvc>();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (allowedOrigins == null || allowedOrigins.Length == 0)
+{
+    allowedOrigins = new[]
+    {
+        "http://localhost:3000",
+        "https://localhost:3000",
+        "http://localhost:5173",
+        "https://localhost:5173"
+    };
+}
 
 builder.Services.AddCors(opt =>
 {
     opt.AddPolicy("ReactPolicy", policy =>
     {
         policy
-        .WithOrigins("http://localhost:3000", "https://localhost:3000")
+        .WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
         .AllowCredentials();
@@ -132,7 +158,6 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
-app.UseStaticFiles();
 
 
 // Configure the HTTP request pipeline.
@@ -147,13 +172,12 @@ else
 }
 app.UseRouting();
 app.UseCors("ReactPolicy");
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseStaticFiles();
-
 app.MapControllers();
-app.MapHub<SystemQMS.Hubs.QmsHub>("/hubs/qms");
+app.MapHub<QmsHub>("/hubs/qms");
 
 app.Run();

@@ -17,12 +17,18 @@ namespace SystemQMS.Services
         private readonly MyDbContext _context;
         private readonly ILogger<QueueSvc> _logger;
         private readonly IHubContext<QmsHub> _hubContext;
+        private readonly IAudioMappingSvc _audioMappingSvc;
 
-        public QueueSvc(MyDbContext context, ILogger<QueueSvc> logger, IHubContext<QmsHub> hubContext)
+        public QueueSvc(
+            MyDbContext context,
+            ILogger<QueueSvc> logger,
+            IHubContext<QmsHub> hubContext,
+            IAudioMappingSvc audioMappingSvc)
         {
             _context = context;
             _logger = logger;
             _hubContext = hubContext;
+            _audioMappingSvc = audioMappingSvc;
         }
 
         public CounterStateResponse GetStatesCounter(int counterId, int unitId)
@@ -133,8 +139,9 @@ namespace SystemQMS.Services
         // Gọi đúng một vé theo SttId
         public QueueTicketDto CallTicket(int counterId, string sttId, int unitId)
         {
-            if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
-                throw new KeyNotFoundException("Quầy không tồn tại");
+            var counter = _context.Counters.AsNoTracking()
+                .FirstOrDefault(c => c.Id == counterId && c.UnitId == unitId)
+                ?? throw new KeyNotFoundException("Quầy không tồn tại");
 
             var ticket = _context.Tickets
                 .Include(t => t.Service)
@@ -154,11 +161,7 @@ namespace SystemQMS.Services
             ticket.Stage = StageProcessing;
 
             _context.SaveChanges();
-            _hubContext.Clients.All.SendAsync("TicketChanged", new
-            {
-                unitId,
-                ticketNumber = ticket.TicketNumber
-            }).GetAwaiter().GetResult();
+            EmitCallSignalR(unitId, counter, new[] { ticket });
 
             return ToDto(ticket);
         }
@@ -166,8 +169,9 @@ namespace SystemQMS.Services
         // Gọi N số kế tiếp trong hàng chờ, theo thứ tự cấp số
         public List<QueueTicketDto> CallNext(int counterId, int count, int unitId)
         {
-            if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
-                throw new KeyNotFoundException("Quầy không tồn tại");
+            var counter = _context.Counters.AsNoTracking()
+                .FirstOrDefault(c => c.Id == counterId && c.UnitId == unitId)
+                ?? throw new KeyNotFoundException("Quầy không tồn tại");
 
             var tickets = _context.Tickets
                 .Include(t => t.Service)
@@ -191,13 +195,28 @@ namespace SystemQMS.Services
             _context.SaveChanges();
             if (tickets.Count > 0)
             {
-                _hubContext.Clients.All.SendAsync("TicketChanged", new
-                {
-                    unitId
-                }).GetAwaiter().GetResult();
+                EmitCallSignalR(unitId, counter, tickets);
             }
 
             return tickets.Select(ToDto).ToList();
+        }
+
+        private void EmitCallSignalR(int unitId, Counter counter, IReadOnlyCollection<Tickets> tickets)
+        {
+            QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counter.Id, "TicketChanged", new
+            {
+                unitId,
+                counterId = counter.Id,
+                ticketNumbers = tickets.Select(t => t.TicketNumber).ToList()
+            }).GetAwaiter().GetResult();
+
+            foreach (var ticket in tickets)
+            {
+                var audioEvent = _audioMappingSvc.BuildAudioCallEventAsync(counter, ticket.TicketNumber)
+                    .GetAwaiter().GetResult();
+                QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counter.Id, "OnCallNumberAudio", audioEvent)
+                    .GetAwaiter().GetResult();
+            }
         }
 
         private static QueueTicketDto ToDto(Tickets t) => new()
