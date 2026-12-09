@@ -67,30 +67,13 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<AudioCallEventDto?> TriggerCallAudioAsync(
-            int unitId,
-            int counterId,
-            string ticketIdentifier,
-            int repeatCount = 1)
+        public async Task<AudioCallEventDto?> TriggerCallAudioAsync(int unitId, int counterId, string ticketNumber, int repeatCount = 1)
         {
             var counter = await _context.Counters
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
 
             if (counter == null) return null;
-
-            var ticket = await _context.Tickets
-                .AsNoTracking()
-                .Where(t => t.UnitId == unitId && (t.SttId == ticketIdentifier || t.TicketNumber == ticketIdentifier))
-                .OrderByDescending(t => t.IssuanceTime)
-                .FirstOrDefaultAsync();
-
-            if (ticket == null && Guid.TryParse(ticketIdentifier, out _))
-            {
-                return null;
-            }
-
-            var resolvedTicketNumber = ticket?.TicketNumber ?? ticketIdentifier;
 
             var counterCodeForAudio = !string.IsNullOrWhiteSpace(counter.CounterId)
                 ? counter.CounterId
@@ -100,8 +83,8 @@ namespace SystemQMS.Services
                 unitId,
                 counter.Id,
                 counterCodeForAudio,
-                resolvedTicketNumber,
-                Math.Clamp(repeatCount, 1, 3));
+                ticketNumber,
+                repeatCount);
 
             audioEvent.CounterName = counter.CounterName ?? counter.CounterId;
 

@@ -8,7 +8,7 @@ using SystemQMS.ViewModels.AudioDto;
 
 namespace SystemQMS.Controllers
 {
-    [Route("api/v1/configs/audio")]
+    [Route("api/configs/audio")]
     [ApiController]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class AudioConfigController : ControllerBase
