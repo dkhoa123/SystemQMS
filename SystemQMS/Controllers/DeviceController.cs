@@ -124,6 +124,8 @@ namespace SystemQMS.Controllers
             }
         }
 
+     
+
         [HttpPost("generate-code/{deviceId}")]
         public async Task<IActionResult> GenerateCode(string deviceId)
         {
