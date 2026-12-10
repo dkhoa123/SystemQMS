@@ -104,21 +104,39 @@ namespace SystemQMS.Controllers
             }
         }
 
+        // Bước 1: Nhân viên mở Kiosk, đăng nhập tài khoản + mã thiết bị -> gửi OTP qua Email
+        [HttpPost("request-login")]
+        [AllowAnonymous]
+        public async Task<IActionResult> RequestLogin([FromBody] DeviceRequestLoginDto dto)
+        {
+            try
+            {
+                var result = await _devService.RequestDeviceLoginAsync(dto);
+                return Ok(result);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         [HttpPost("generate-code/{deviceId}")]
         public async Task<IActionResult> GenerateCode(string deviceId)
         {
             if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
 
+            if (!User.TryGetUserId(out var userId))
+                return Unauthorized(new { message = "Không tìm thấy UserId trong token." });
+
             try
             {
-                var code = await _devService.GenerateLoginCode(deviceId, unitId);
-
-                return Ok(new
-                {
-                    message = "Tạo mã đăng nhập thành công",
-                    code
-                });
+                var result = await _devService.GenerateLoginCode(deviceId, unitId, userId);
+                return Ok(result);
             }
             catch (Exception ex)
             {

@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Cryptography;
 using System.Text;
 using SystemQMS.Models;
@@ -9,12 +11,34 @@ namespace SystemQMS.Services
 {
     public class DevSvc : IDevSvc
     {
-        private MyDbContext _context;
-        private IConfiguration _config;
-        public DevSvc(MyDbContext context, IConfiguration config)
+        private const int MaxOtpAttempts = 5;
+        private readonly MyDbContext _context;
+        private readonly IConfiguration _config;
+        private readonly IEmailSvc _emailService;
+        private readonly IMemoryCache _cache;
+        private readonly IPasswordHasher<Users> _passwordHasher;
+
+        public DevSvc(
+            MyDbContext context,
+            IConfiguration config,
+            IEmailSvc emailService,
+            IMemoryCache cache,
+            IPasswordHasher<Users> passwordHasher)
         {
             _context = context;
             _config = config;
+            _emailService = emailService;
+            _cache = cache;
+            _passwordHasher = passwordHasher;
+        }
+
+        private static string GetAttemptCacheKey(string deviceId) => $"device_otp_attempts:{deviceId}";
+
+        private static string MaskEmail(string email)
+        {
+            var parts = email.Split('@');
+            if (parts.Length != 2 || parts[0].Length <= 2) return email;
+            return $"{parts[0][..2]}***@{parts[1]}";
         }
 
         private string HashValue(string value)
@@ -259,7 +283,32 @@ namespace SystemQMS.Services
             };
         }
 
-        public async Task<string> GenerateLoginCode(string deviceId, int unitId)
+        public async Task<object> RequestDeviceLoginAsync(DeviceRequestLoginDto dto)
+        {
+            if (dto == null ||
+                string.IsNullOrWhiteSpace(dto.userName) ||
+                string.IsNullOrEmpty(dto.password) ||
+                string.IsNullOrWhiteSpace(dto.deviceId))
+            {
+                throw new Exception("Vui lòng nhập đầy đủ tài khoản, mật khẩu và mã thiết bị.");
+            }
+
+            var user = await _context.Users.FirstOrDefaultAsync(x => x.Username == dto.userName.Trim());
+            if (user == null || !user.IsActive || string.IsNullOrEmpty(user.Password))
+            {
+                throw new UnauthorizedAccessException("Tài khoản hoặc mật khẩu không chính xác.");
+            }
+
+            var verifyResult = _passwordHasher.VerifyHashedPassword(user, user.Password, dto.password);
+            if (verifyResult == PasswordVerificationResult.Failed)
+            {
+                throw new UnauthorizedAccessException("Tài khoản hoặc mật khẩu không chính xác.");
+            }
+
+            return await GenerateLoginCode(dto.deviceId.Trim(), user.UnitId, user.UserId);
+        }
+
+        public async Task<object> GenerateLoginCode(string deviceId, int unitId, int userId)
         {
             var device = await _context.Devices.FirstOrDefaultAsync(d => d.DeviceId == deviceId && d.UnitId == unitId);
             if (device == null)
@@ -271,7 +320,39 @@ namespace SystemQMS.Services
                 throw new Exception("Device is not active");
             }
 
-            return await SetLoginCode(device, TimeSpan.FromMinutes(5));
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null || string.IsNullOrWhiteSpace(user.Email))
+            {
+                throw new Exception("Tài khoản chưa cấu hình Email để nhận mã OTP.");
+            }
+
+            var code = await SetLoginCode(device, TimeSpan.FromMinutes(5));
+            _cache.Remove(GetAttemptCacheKey(device.DeviceId));
+
+            var subject = $"[SystemQMS] Mã OTP đăng nhập thiết bị {device.DeviceName} ({device.DeviceId})";
+            var htmlBody = $@"
+                <div style='font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;'>
+                    <h2 style='color: #0f2a4e; margin-top: 0;'>Mã OTP đăng nhập thiết bị Kiosk</h2>
+                    <p>Xin chào <b>{user.Name ?? user.Username}</b>,</p>
+                    <p>Mã xác thực đăng nhập cho thiết bị <b>{device.DeviceName}</b> (<code>{device.DeviceId}</code>) của bạn là:</p>
+                    <div style='background: #fff7ed; border: 2px dashed #ea580c; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;'>
+                        <span style='font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #ea580c;'>{code}</span>
+                    </div>
+                    <p style='color: #475569; font-size: 14px;'>
+                        • Mã có hiệu lực trong <b>5 phút</b> và chỉ dùng <b>1 lần duy nhất</b>.<br/>
+                        • Nhập sai quá <b>5 lần</b> mã sẽ tự động bị hủy.
+                    </p>
+                </div>";
+
+            await _emailService.SendEmailAsync(user.Email, subject, htmlBody);
+
+            return new
+            {
+                message = "Đã gửi mã OTP đăng nhập thiết bị về email của bạn.",
+                deviceId = device.DeviceId,
+                maskedEmail = MaskEmail(user.Email),
+                expiresInSeconds = 300
+            };
         }
 
         public async Task<string> GenerateKioskLoginCode(string deviceId)
@@ -350,15 +431,28 @@ namespace SystemQMS.Services
             }
             
             var submittedHash = HashValue($"{dev.deviceId}:{dev.code}");
+            var attemptKey = GetAttemptCacheKey(device.DeviceId);
 
             if(!CryptographicOperations.FixedTimeEquals(
                 Convert.FromHexString(device.LoginCodeHash),
                 Convert.FromHexString(submittedHash)))
             {
-                throw new Exception("Invalid login code");
+                var attempts = _cache.Get<int>(attemptKey) + 1;
+                if (attempts >= MaxOtpAttempts)
+                {
+                    device.LoginCodeHash = null;
+                    device.LoginCodeExpiresAt = null;
+                    await _context.SaveChangesAsync();
+                    _cache.Remove(attemptKey);
+                    throw new Exception("Bạn đã nhập sai OTP quá 5 lần. Mã đã bị hủy, vui lòng tạo mã mới.");
+                }
+
+                _cache.Set(attemptKey, attempts, TimeSpan.FromMinutes(5));
+                throw new Exception($"Mã OTP không chính xác (còn {MaxOtpAttempts - attempts} lần thử).");
             }
 
             device.LoginCodeHash = null;
+            _cache.Remove(attemptKey);
 
             var token = Convert.ToBase64String(
                 RandomNumberGenerator.GetBytes(32));
