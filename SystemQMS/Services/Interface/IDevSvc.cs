@@ -13,7 +13,8 @@ namespace SystemQMS.Services.Interface
         public DetailDevicesDto GetDevices(int deviceId, int unitId);
 
         public PageResultDto<GetDevicesDto> GetAllDevices(FilterDeviceDto filterDevice, int unitId);
-        public Task<string> GenerateLoginCode(string deviceId, int unitId);
+        public Task<object> RequestDeviceLoginAsync(DeviceRequestLoginDto dto);
+        public Task<object> GenerateLoginCode(string deviceId, int unitId, int userId);
         public Task<string> GenerateKioskLoginCode(string deviceId);
         public Task<(bool Confirmed, bool Expired)> GetKioskLoginStatus(string deviceId, string code);
         public Task<object> LoginCode(DeviceLoginDto dev);
