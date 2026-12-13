@@ -459,9 +459,10 @@ namespace SystemQMS.Services
 
                 await transaction.CommitAsync();
 
-                await _hubContext.Clients.All.SendAsync("TicketChanged", new
+                await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counter.Id, "TicketChanged", new
                 {
                     unitId,
+                    counterId = counter.Id,
                     ticketNumber = ticket.TicketNumber
                 });
 

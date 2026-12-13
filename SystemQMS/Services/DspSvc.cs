@@ -42,29 +42,7 @@ namespace SystemQMS.Services
                 .FirstOrDefaultAsync(c => c.Id == counterId);
             if (counter == null) return null;
 
-            var config = await _context.UnitConfigs
-                .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.UnitId == counter.UnitId);
-
-            int templateId = config?.ActiveAudioTemplateId ?? 1;
-            double speed = config?.ReadingSpeed ?? 1.0;
-
-            var counterCodeForAudio = !string.IsNullOrWhiteSpace(counter.CounterId)
-                ? counter.CounterId
-                : counter.Id.ToString();
-
-            return new AudioCallEventDto
-            {
-                CounterId = counter.Id,
-                CounterName = counter.CounterName ?? counter.CounterId,
-                TicketNumber = ticket.TicketNumber,
-                AudioFiles = _audioMappingSvc.BuildAudioSequence(
-                    ticket.TicketNumber,
-                    counterCodeForAudio,
-                    templateId),
-                ReadingSpeed = speed,
-                RepeatCount = Math.Clamp(repeatCount, 1, 3)
-            };
+            return await _audioMappingSvc.BuildAudioCallEventAsync(counter, ticket.TicketNumber, repeatCount);
         }
 
         public async Task<AudioCallEventDto?> TriggerCallAudioAsync(int unitId, int counterId, string ticketNumber, int repeatCount = 1)
@@ -75,20 +53,17 @@ namespace SystemQMS.Services
 
             if (counter == null) return null;
 
-            var counterCodeForAudio = !string.IsNullOrWhiteSpace(counter.CounterId)
-                ? counter.CounterId
-                : counter.Id.ToString();
-
             var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(
-                unitId,
-                counter.Id,
-                counterCodeForAudio,
+                counter,
                 ticketNumber,
                 repeatCount);
 
-            audioEvent.CounterName = counter.CounterName ?? counter.CounterId;
-
-            await _hubContext.Clients.Group($"Unit_{unitId}").SendAsync("OnCallNumberAudio", audioEvent);
+            await QmsHub.SendToUnitAndCounterAsync(
+                _hubContext,
+                unitId,
+                counter.Id,
+                "OnCallNumberAudio",
+                audioEvent);
 
             return audioEvent;
         }

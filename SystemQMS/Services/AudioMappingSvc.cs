@@ -59,10 +59,31 @@ namespace SystemQMS.Services
                 CounterId = counterId,
                 CounterName = counterName,
                 TicketNumber = ticketNumber,
+                TemplateId = templateId,
                 AudioFiles = sequence,
                 ReadingSpeed = speed,
-                RepeatCount = repeatCount
+                RepeatCount = Math.Clamp(repeatCount, 1, 3)
             };
+        }
+
+        public async Task<AudioCallEventDto> BuildAudioCallEventAsync(
+            Counter counter,
+            string ticketNumber,
+            int repeatCount = 1)
+        {
+            var counterCodeForAudio = !string.IsNullOrWhiteSpace(counter.CounterId)
+                ? counter.CounterId
+                : counter.Id.ToString();
+
+            var audioEvent = await BuildAudioCallEventAsync(
+                counter.UnitId,
+                counter.Id,
+                counterCodeForAudio,
+                ticketNumber,
+                repeatCount);
+
+            audioEvent.CounterName = counter.CounterName ?? counterCodeForAudio;
+            return audioEvent;
         }
 
         private void AppendAlphanumericAudio(List<string> audioFiles, string? input)

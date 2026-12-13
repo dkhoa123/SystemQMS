@@ -168,6 +168,7 @@ namespace SystemQMS.Services
 
             TicketReceiptDto? receipt = null;
             int committedUnitId = 0;
+            int committedCounterId = 0;
 
             for (int attempt = 1; attempt <= maxAttempts; attempt++)
             {
@@ -398,6 +399,7 @@ namespace SystemQMS.Services
 
                     // Chỉ lưu kết quả, chưa gửi SignalR ở đây
                     committedUnitId = service.UnitId;
+                    committedCounterId = counter.Id;
 
                     receipt = new TicketReceiptDto
                     {
@@ -445,9 +447,10 @@ namespace SystemQMS.Services
                 );
 
             // Chỉ gửi SignalR đúng một lần sau khi Commit thành công
-            await _hubContext.Clients.All.SendAsync("TicketChanged", new
+            await QmsHub.SendToUnitAndCounterAsync(_hubContext, committedUnitId, committedCounterId, "TicketChanged", new
             {
                 unitId = committedUnitId,
+                counterId = committedCounterId,
                 ticketNumber = receipt.ticketNumber
             });
 

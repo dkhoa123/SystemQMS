@@ -31,6 +31,7 @@
         public int CounterId { get; set; }
         public string CounterName { get; set; } = string.Empty;
         public string TicketNumber { get; set; } = string.Empty;
+        public int TemplateId { get; set; } = 1;
         public List<string> AudioFiles { get; set; } = new();
         public double ReadingSpeed { get; set; } = 1.0;
         public int RepeatCount { get; set; } = 1;

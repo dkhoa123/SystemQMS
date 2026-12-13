@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MQTTnet;
 using System.Text;
+using SystemQMS.Hubs;
 using SystemQMS.Models;
 using SystemQMS.Services;
 using SystemQMS.Services.Interface;
@@ -33,6 +34,19 @@ builder.Services
             ValidateAudience = false,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/qms"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
         };
     });
 builder.Services.AddAuthorization();
@@ -90,12 +104,28 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Services.AddHostedService<OprBackgroundSvc>();
 builder.Services.AddScoped<IDashboardSvc, DashboardSvc>();
 
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (allowedOrigins == null || allowedOrigins.Length == 0)
+{
+    allowedOrigins = new[]
+    {
+        "http://localhost:3000",
+        "https://localhost:3000",
+        "http://localhost:5173",
+        "https://localhost:5173",
+        "https://alta-api:5094",
+        "http://alta-api:5094",
+        "https://localhost:5094",
+        "http://localhost:5094"
+    };
+}
+
 builder.Services.AddCors(opt =>
 {
     opt.AddPolicy("ReactPolicy", policy =>
     {
         policy
-        .WithOrigins("http://localhost:3000", "https://localhost:3000")
+        .WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
         .AllowCredentials();
@@ -132,7 +162,6 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
-app.UseStaticFiles();
 
 
 // Configure the HTTP request pipeline.
@@ -147,13 +176,12 @@ else
 }
 app.UseRouting();
 app.UseCors("ReactPolicy");
+app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.UseStaticFiles();
-
 app.MapControllers();
-app.MapHub<SystemQMS.Hubs.QmsHub>("/hubs/qms");
+app.MapHub<QmsHub>("/hubs/qms");
 
 app.Run();
