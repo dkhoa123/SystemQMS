@@ -170,7 +170,7 @@ namespace SystemQMS.Services
 
             if (exists)
             {
-                throw new InvalidOperationException("Tên vai trò đã tồn tại trong hệ thống.");
+                throw new InvalidOperationException("Role name already exists in the system.");
             }
 
             var role = new Roles
@@ -210,7 +210,7 @@ namespace SystemQMS.Services
 
             if (duplicate)
             {
-                throw new InvalidOperationException("Tên vai trò đã tồn tại trong hệ thống.");
+                throw new InvalidOperationException("Role name already exists in the system.");
             }
 
             role.RoleName = normalizedName;
@@ -233,7 +233,7 @@ namespace SystemQMS.Services
         {
             if (roleIds == null || roleIds.Count == 0)
             {
-                throw new InvalidOperationException("Vui lòng chọn ít nhất một vai trò để xóa.");
+                throw new InvalidOperationException("Please select at least one role to delete.");
             }
 
             var roles = await _context.Roles
@@ -243,7 +243,7 @@ namespace SystemQMS.Services
 
             if (roles.Count == 0)
             {
-                throw new InvalidOperationException("Không tìm thấy vai trò cần xóa.");
+                throw new InvalidOperationException("Role to delete not found.");
             }
 
             var inUseRoles = roles
@@ -254,7 +254,7 @@ namespace SystemQMS.Services
             if (inUseRoles.Count > 0)
             {
                 throw new InvalidOperationException(
-                    $"Không thể xóa vai trò đang có người dùng: {string.Join(", ", inUseRoles)}.");
+                    $"Cannot delete roles currently assigned to users: {string.Join(", ", inUseRoles)}.");
             }
 
             _context.Roles.RemoveRange(roles);

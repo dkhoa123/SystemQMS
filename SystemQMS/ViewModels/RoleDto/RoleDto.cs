@@ -20,11 +20,11 @@ namespace SystemQMS.ViewModels
 
     public class CreateUpdateRoleDto
     {
-        [Required(ErrorMessage = "Vui lòng nhập tên vai trò")]
-        [MaxLength(100, ErrorMessage = "Tên vai trò tối đa 100 ký tự")]
+        [Required(ErrorMessage = "Role name is required.")]
+        [MaxLength(100, ErrorMessage = "Role name must not exceed 100 characters.")]
         public string RoleName { get; set; } = string.Empty;
 
-        [MaxLength(255, ErrorMessage = "Mô tả tối đa 255 ký tự")]
+        [MaxLength(255, ErrorMessage = "Description must not exceed 255 characters.")]
         public string? Description { get; set; }
 
         public List<string> Permissions { get; set; } = new();

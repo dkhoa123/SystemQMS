@@ -25,7 +25,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetRules()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _number.GetRulesAsync(unitId);
 
@@ -37,7 +37,7 @@ namespace SystemQMS.Controllers
             [FromBody] UpdateTicketRulesRequestDto request)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {

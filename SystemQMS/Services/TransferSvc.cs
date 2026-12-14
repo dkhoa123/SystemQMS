@@ -34,19 +34,19 @@ namespace SystemQMS.Services
         {
             var sender = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId, ct);
             if (sender == null)
-                throw new KeyNotFoundException("Quầy gửi không tồn tại");
+                throw new KeyNotFoundException("Source counter does not exist.");
             if (!sender.IsActive || sender.Status == CounterStatus.Closed)
-                throw new ArgumentException("Quầy gửi đang đóng, không thể chuyển phiếu");
+                throw new ArgumentException("Source counter is closed and cannot transfer tickets.");
 
             if (request.toCounterId == counterId)
-                throw new ArgumentException("Quầy nhận phải khác quầy gửi");
+                throw new ArgumentException("Destination counter must be different from the source counter.");
 
             var receiver = await _context.Counters.FirstOrDefaultAsync(c => c.Id == request.toCounterId && c.UnitId == unitId, ct);
             if (receiver == null)
-                throw new ArgumentException("Quầy nhận không tồn tại");
+                throw new ArgumentException("Destination counter does not exist.");
             if (!receiver.IsActive || receiver.Status == CounterStatus.Closed
                 || receiver.Status == CounterStatus.PausedAccepting)
-                throw new ArgumentException("Quầy nhận không hoạt động");
+                throw new ArgumentException("Destination counter is not active.");
 
             var sttIds = (request.sttIds ?? new List<string>())
                 .Where(x => !string.IsNullOrWhiteSpace(x))
@@ -54,22 +54,22 @@ namespace SystemQMS.Services
                 .Distinct()
                 .ToList();
             if (sttIds.Count == 0)
-                throw new ArgumentException("Chưa chọn phiếu để chuyển");
+                throw new ArgumentException("No tickets selected for transfer.");
 
             var stickers = await _context.Tickets
                 .Where(s => sttIds.Contains(s.SttId) && s.CounterId == counterId && s.UnitId == unitId)
                 .ToListAsync(ct);
             if (stickers.Count != sttIds.Count)
-                throw new ArgumentException("Có phiếu không tồn tại hoặc không thuộc quầy gửi");
+                throw new ArgumentException("One or more tickets do not exist or do not belong to the source counter.");
 
             foreach (var sticker in stickers)
             {
                 // SRS: chuyển được cả phiếu đang chờ lẫn phiếu đang xử lý
                 if (sticker.Status != StickerStatus.Waiting
                     && sticker.Status != StickerStatus.Processing)
-                    throw new ArgumentException($"Phiếu {sticker.SttId} không ở trạng thái chờ hoặc đang xử lý");
+                    throw new ArgumentException($"Ticket {sticker.SttId} is not in Waiting or Processing status.");
                 if (sticker.Stage == StickerStage.TransferPending)
-                    throw new ArgumentException($"Phiếu {sticker.SttId} đang chờ quầy khác phản hồi");
+                    throw new ArgumentException($"Ticket {sticker.SttId} is already waiting for another counter's response.");
             }
 
             var now = DateTimeOffset.UtcNow;
@@ -106,7 +106,7 @@ namespace SystemQMS.Services
             }
 
             _logger.LogInformation(
-                "Tạo yêu cầu chuyển quầy: From={From}, To={To}, Count={Count}",
+                "Created counter transfer request: From={From}, To={To}, Count={Count}",
                 counterId, request.toCounterId, changes.Count);
 
             return changes.Select(ToResponse).ToList();
@@ -117,7 +117,7 @@ namespace SystemQMS.Services
             int counterId, int unitId, CancellationToken ct = default)
         {
             if (!await _context.Counters.AnyAsync(c => c.Id == counterId && c.UnitId == unitId, ct))
-                throw new KeyNotFoundException("Quầy không tồn tại");
+                throw new KeyNotFoundException("Counter does not exist.");
 
             var pending = await _context.CounterChanges.AsNoTracking()
                 .Where(cc => cc.CounterIdReceive == counterId
@@ -143,25 +143,25 @@ namespace SystemQMS.Services
                     c.CounterReceiver.UnitId == unitId,
                     ct);
             if (change == null)
-                throw new KeyNotFoundException("Yêu cầu chuyển quầy không tồn tại");
+                throw new KeyNotFoundException("Transfer request does not exist.");
             if (change.Status != CounterChangeStatus.Pending)
-                throw new ArgumentException("Yêu cầu chuyển quầy đã được xử lý");
+                throw new ArgumentException("Transfer request has already been processed.");
 
             if (string.Equals(action, "Accept", StringComparison.OrdinalIgnoreCase))
             {
                 await ApplyAcceptAsync(_context, change, isAuto: false, ct);
-                _logger.LogInformation("Chấp nhận chuyển quầy: TransferId={TransferId}, SttId={SttId}",
+                _logger.LogInformation("Accepted counter transfer: TransferId={TransferId}, SttId={SttId}",
                     change.Id, change.SttId);
             }
             else if (string.Equals(action, "Reject", StringComparison.OrdinalIgnoreCase))
             {
                 await ApplyRejectAsync(_context, change, ct);
-                _logger.LogInformation("Từ chối chuyển quầy: TransferId={TransferId}, SttId={SttId}",
+                _logger.LogInformation("Rejected counter transfer: TransferId={TransferId}, SttId={SttId}",
                     change.Id, change.SttId);
             }
             else
             {
-                throw new ArgumentException("Hành động không hợp lệ, chỉ nhận Accept hoặc Reject");
+                throw new ArgumentException("Invalid action. Only Accept or Reject is allowed.");
             }
 
             return ToResponse(change);
@@ -173,7 +173,7 @@ namespace SystemQMS.Services
         {
             var sticker = await context.Tickets.FirstOrDefaultAsync(s => s.SttId == change.SttId, ct);
             if (sticker == null)
-                throw new KeyNotFoundException("Phiếu không tồn tại");
+                throw new KeyNotFoundException("Ticket does not exist.");
            
             bool wasProcessing = sticker.Status == StickerStatus.Processing;
 
@@ -212,7 +212,7 @@ namespace SystemQMS.Services
         {
             var sticker = await context.Tickets.FirstOrDefaultAsync(s => s.SttId == change.SttId, ct);
             if (sticker == null)
-                throw new KeyNotFoundException("Phiếu không tồn tại");
+                throw new KeyNotFoundException("Ticket does not exist.");
 
             sticker.Stage = StickerStage.Waiting;
             change.Status = CounterChangeStatus.Rejected;

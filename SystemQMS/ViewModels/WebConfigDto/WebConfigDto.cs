@@ -5,20 +5,20 @@ namespace SystemQMS.ViewModels.WebConfigDto
     public class WebConfigDto
     {
         // --- WEB-01: Thông tin đơn vị---
-        [Required(ErrorMessage = "Tên đơn vị là bắt buộc")]
+        [Required(ErrorMessage = "Unit name is required.")]
         public string UnitName { get; set; }
 
-        [Required(ErrorMessage = "Tên hiển thị là bắt buộc")]
+        [Required(ErrorMessage = "Display name is required.")]
         public string ShowName { get; set; }
 
-        [Required(ErrorMessage = "Địa chỉ là bắt buộc")]
+        [Required(ErrorMessage = "Address is required.")]
         public string Address { get; set; }
 
-        [Required(ErrorMessage = "Số điện thoại hỗ trợ là bắt buộc")]
-        [Phone(ErrorMessage = "Định dạng số điện thoại không hợp lệ")]
+        [Required(ErrorMessage = "Support phone number is required.")]
+        [Phone(ErrorMessage = "Invalid phone number format.")]
         public string PhoneHelp { get; set; }
 
-        [EmailAddress(ErrorMessage = "Định dạng Email không hợp lệ")]
+        [EmailAddress(ErrorMessage = "Invalid email format.")]
         public string EmailHelp { get; set; }
 
         // --- WEB-02: Giao diện Web App---
@@ -27,17 +27,17 @@ namespace SystemQMS.ViewModels.WebConfigDto
         [MaxLength(255)]
         public string Slogan { get; set; }
 
-        [Url(ErrorMessage = "Website phải đúng định dạng URL")]
+        [Url(ErrorMessage = "Website must be a valid URL.")]
         public string Website { get; set; }
 
-        [Required(ErrorMessage = "Tiêu đề trang chủ là bắt buộc")]
+        [Required(ErrorMessage = "Homepage title is required.")]
         public string TitleHome { get; set; }
 
         public string DescriptionHome { get; set; }
         public string BackgroundImage { get; set; }
         public string BannerText { get; set; }
 
-        [RegularExpression("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$", ErrorMessage = "Màu chủ đạo phải là mã HEX hợp lệ")]
+        [RegularExpression("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$", ErrorMessage = "Primary color must be a valid HEX code.")]
         public string ToneColorHex { get; set; }
 
         // --- WEB-05, WEB-06, WEB-08: Phương thức bốc số online ---

@@ -4,7 +4,7 @@ namespace SystemQMS.ViewModels.CountersDto
 {
     public class OpenSessionRequestDto
     {
-        [Required(ErrorMessage = "Mã cán bộ (userId) không được để trống")]
+        [Required(ErrorMessage = "Staff ID (userId) is required.")]
         public int userId { get; set; }
     }
 

@@ -25,7 +25,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetCounters([FromQuery] FilterCounterDto filter)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             return Ok(_counterSvc.GetCountersAsync(filter, unitId));
         }
@@ -34,11 +34,11 @@ namespace SystemQMS.Controllers
         public IActionResult GetCounterById(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var counter = _counterSvc.GetCounterById(id, unitId);
             return counter == null
-                ? NotFound(new { message = "Quầy không tồn tại trong đơn vị của tài khoản." })
+                ? NotFound(new { message = "Counter does not exist in the account's unit." })
                 : Ok(counter);
         }
 
@@ -47,7 +47,7 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult> DeleteCounter(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {

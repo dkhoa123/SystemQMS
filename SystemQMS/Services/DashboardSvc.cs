@@ -80,7 +80,7 @@ namespace SystemQMS.Services
                     return (startOfYear, endOfYear);
 
                 default:
-                    throw new ArgumentException("Bộ lọc thống kê không hợp lệ.");
+                    throw new ArgumentException("Invalid statistics filter.");
             }
         }
         public async Task<List<TicketSummaryDto>> GetTicketIssuedAsync(
@@ -99,7 +99,7 @@ namespace SystemQMS.Services
 
             if (fromDate > toDate)
             {
-                throw new ArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+                throw new ArgumentException("Start date cannot be later than end date.");
             }
 
             // 1. Chuyển khoảng ngày Việt Nam sang UTC (dùng .Value vì đã đảm bảo có dữ liệu)
@@ -108,7 +108,7 @@ namespace SystemQMS.Services
             if (fromDate > toDate)
             {
                 throw new ArgumentException(
-                    "Ngày bắt đầu không được lớn hơn ngày kết thúc."
+                    "Start date cannot be later than end date."
                 );
             }
 
@@ -222,7 +222,7 @@ namespace SystemQMS.Services
 
                 default:
                     throw new ArgumentException(
-                        "Bộ lọc thống kê không hợp lệ."
+                        "Invalid statistics filter."
                     );
             }
         }
@@ -243,7 +243,7 @@ namespace SystemQMS.Services
                 StatisticsFilter.Thang => current.AddMonths(1),
 
                 _ => throw new ArgumentException(
-                    "Bộ lọc thống kê không hợp lệ."
+                    "Invalid statistics filter."
                 )
             };
         }
@@ -374,7 +374,7 @@ namespace SystemQMS.Services
                     break;
 
                 default:
-                    throw new ArgumentException("Bộ lọc thời gian không hợp lệ");
+                    throw new ArgumentException("Invalid time filter.");
             }
 
             // 2. Chuyển thời gian Việt Nam sang UTC

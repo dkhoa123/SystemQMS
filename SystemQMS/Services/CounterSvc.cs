@@ -123,20 +123,20 @@ namespace SystemQMS.Services
                 .FirstOrDefaultAsync(c => c.Id == id && c.UnitId == unitId, ct);
             if (counter == null)
             {
-                _logger.LogWarning("Xóa quầy thất bại: không tìm thấy CounterId={CounterId}", id);
-                throw new KeyNotFoundException("Quầy không tồn tại");
+                _logger.LogWarning("Failed to delete counter: CounterId={CounterId} not found", id);
+                throw new KeyNotFoundException("Counter does not exist.");
             }
 
             if (await _context.Tickets.AnyAsync(s => s.CounterId == id && s.UnitId == unitId, ct))
             {
-                _logger.LogWarning("Xóa quầy thất bại: CounterId={CounterId} đã có phiếu gọi số", id);
-                throw new ArgumentException("Quầy đã có phiếu gọi số, không thể xóa");
+                _logger.LogWarning("Failed to delete counter: CounterId={CounterId} already has issued tickets", id);
+                throw new ArgumentException("Counter already has issued tickets and cannot be deleted.");
             }
 
             if (await _context.Users.AnyAsync(u => u.CounterId == id && u.UnitId == unitId, ct))
             {
-                _logger.LogWarning("Xóa quầy thất bại: CounterId={CounterId} đã có cán bộ được gán", id);
-                throw new ArgumentException("Quầy đã có cán bộ được gán, không thể xóa");
+                _logger.LogWarning("Failed to delete counter: CounterId={CounterId} has assigned staff", id);
+                throw new ArgumentException("Counter has assigned staff and cannot be deleted.");
             }
 
             _context.Counters.Remove(counter);
@@ -148,11 +148,11 @@ namespace SystemQMS.Services
                 when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
             {
                 // Chỉ bắt lỗi FK (23503); lỗi DB khác phải nổi lên thành 500 để còn thấy log
-                _logger.LogWarning(ex, "Xóa quầy thất bại: CounterId={CounterId} vừa phát sinh dữ liệu tham chiếu", id);
-                throw new ArgumentException("Quầy vừa phát sinh dữ liệu liên quan, không thể xóa");
+                _logger.LogWarning(ex, "Failed to delete counter: CounterId={CounterId} has newly created referenced data", id);
+                throw new ArgumentException("Counter has related data and cannot be deleted.");
             }
 
-            _logger.LogInformation("Đã xóa quầy: CounterId={CounterId}, UnitId={UnitId}", id, counter.UnitId);
+            _logger.LogInformation("Counter deleted: CounterId={CounterId}, UnitId={UnitId}", id, counter.UnitId);
         }
 
         

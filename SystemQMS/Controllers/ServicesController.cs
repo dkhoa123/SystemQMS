@@ -26,7 +26,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetServices([FromQuery] FilterServiceDto filter)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _serviceSvc.GetAllServicesAsync(filter, unitId);
             return Ok(result);
@@ -38,12 +38,12 @@ namespace SystemQMS.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetServiceById(int id){
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _serviceSvc.GetServiceByIdAsync(id, unitId);
             if (result == null)
             {
-                return NotFound(new { message = $"Không tìm thấy dịch vụ có ID = {id}" });
+                return NotFound(new { message = $"Service with ID = {id} not found." });
             }
             return Ok(result);
         }
@@ -52,7 +52,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetServiceHistory(int id, [FromQuery] FilterServiceDto filter)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _serviceSvc.GetServiceByIdAsync(id, filter, unitId);
             return Ok(result);
@@ -65,7 +65,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> CreateService([FromBody] CreateServiceDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _serviceSvc.CreateServiceAsync(unitId, dto);
 
@@ -79,7 +79,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> UpdateService(int id,[FromBody] UpdateServiceDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _serviceSvc.UpdateServiceAsync(id, dto, unitId);
             return Ok(result);
@@ -91,7 +91,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> DeleteService([FromBody] DeleteServiceDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _serviceSvc.DeleteServiceAsync(dto, unitId);
             if (!result.Success)

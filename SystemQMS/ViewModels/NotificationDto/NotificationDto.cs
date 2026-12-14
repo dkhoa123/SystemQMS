@@ -41,7 +41,7 @@ namespace SystemQMS.ViewModels.NotificationDto
 
         public string AttachmentUrl { get; set; }
 
-        [Required, MinLength(1, ErrorMessage = "Cần ít nhất 1 người nhận")]
+        [Required, MinLength(1, ErrorMessage = "At least 1 recipient is required.")]
         public List<int> GuestIds { get; set; }
     }
 

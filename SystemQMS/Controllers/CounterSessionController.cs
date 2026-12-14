@@ -23,7 +23,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> OpenSession(int id, [FromBody] OpenSessionRequestDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _sessionSvc.OpenSessionAsync(id, dto, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -34,10 +34,10 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetSession(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _sessionSvc.GetCurrentSessionAsync(id, unitId);
-            if (result == null) return NotFound(new { message = $"Không tìm thấy quầy có ID = {id}" });
+            if (result == null) return NotFound(new { message = $"Counter with ID = {id} not found." });
             return Ok(result);
         }
 
@@ -45,7 +45,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> CloseSession(int id, [FromQuery] int userId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _sessionSvc.CloseSessionAsync(id, userId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -56,7 +56,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> CloseCounter(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _sessionSvc.CloseCounterAsync(id, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -67,7 +67,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> OpenCounter(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _sessionSvc.OpenCounterAsync(id, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });

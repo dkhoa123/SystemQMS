@@ -26,7 +26,7 @@ namespace SystemQMS.System.Controllers
             [FromQuery] int waitingLimit = 9)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _dspService.GetCounterMultiCallDisplayAsync(unitId, counterId, waitingLimit);
             if (result == null) return NotFound();
@@ -38,11 +38,11 @@ namespace SystemQMS.System.Controllers
     [FromBody] PlayAudioRequestDto request)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             if (request == null || string.IsNullOrWhiteSpace(request.TicketNumber))
             {
-                return BadRequest(new { message = "Thiếu tham số ticketNumber." });
+                return BadRequest(new { message = "Missing ticketNumber parameter." });
             }
 
             int finalRepeat = Math.Clamp(request.RepeatCount ?? 1, 1, 3);
@@ -55,7 +55,7 @@ namespace SystemQMS.System.Controllers
 
             if (result == null)
             {
-                return NotFound(new { message = "Không tìm thấy quầy tương ứng." });
+                return NotFound(new { message = "Matching counter not found." });
             }
 
             return Ok(result);

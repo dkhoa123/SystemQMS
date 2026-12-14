@@ -49,7 +49,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetLoginStatus([FromQuery] DeviceLoginDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.deviceId) || !Regex.IsMatch(dto.code ?? "", @"^\d{6}$"))
-                return BadRequest(new { message = "Mã thiết bị hoặc mã đăng nhập không hợp lệ." });
+                return BadRequest(new { message = "Invalid device ID or login code." });
 
             try
             {
@@ -136,7 +136,7 @@ namespace SystemQMS.Controllers
             try
             {
                 await _kioskSvc.SubmitRatingAsync(request);
-                return Ok(new { message = "Gửi đánh giá thành công." });
+                return Ok(new { message = "Review submitted successfully." });
             }
             catch (KeyNotFoundException ex)
             {

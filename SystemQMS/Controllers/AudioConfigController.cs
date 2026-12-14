@@ -26,7 +26,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetAudioConfig()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var config = await _configService.GetAudioConfigAsync(unitId);
             return Ok(config);
@@ -36,12 +36,12 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> UpdateAudioConfig([FromBody] AudioConfigUpdateDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
                 await _configService.UpdateAudioConfigAsync(unitId, dto);
-                return Ok(new { message = "Cập nhật cấu hình audio thành công" });
+                return Ok(new { message = "Audio configuration updated successfully." });
             }
             catch (ArgumentException ex)
             {

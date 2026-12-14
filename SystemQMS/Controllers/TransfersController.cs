@@ -25,7 +25,7 @@ namespace SystemQMS.Controllers
             int counterId, TransferRequest request, CancellationToken ct)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -46,7 +46,7 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<List<TransferResponse>>> GetPending(int counterId, CancellationToken ct)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -64,7 +64,7 @@ namespace SystemQMS.Controllers
             int id, TransferActionRequest request, CancellationToken ct)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {

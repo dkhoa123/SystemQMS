@@ -329,18 +329,18 @@ namespace SystemQMS.Services
             var code = await SetLoginCode(device, TimeSpan.FromMinutes(5));
             _cache.Remove(GetAttemptCacheKey(device.DeviceId));
 
-            var subject = $"[SystemQMS] Mã OTP đăng nhập thiết bị {device.DeviceName} ({device.DeviceId})";
+            var subject = $"[SystemQMS] Device Login OTP for {device.DeviceName} ({device.DeviceId})";
             var htmlBody = $@"
                 <div style='font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;'>
-                    <h2 style='color: #0f2a4e; margin-top: 0;'>Mã OTP đăng nhập thiết bị Kiosk</h2>
-                    <p>Xin chào <b>{user.Name ?? user.Username}</b>,</p>
-                    <p>Mã xác thực đăng nhập cho thiết bị <b>{device.DeviceName}</b> (<code>{device.DeviceId}</code>) của bạn là:</p>
+                    <h2 style='color: #0f2a4e; margin-top: 0;'>Kiosk Device Login OTP</h2>
+                    <p>Hello <b>{user.Name ?? user.Username}</b>,</p>
+                    <p>Your login verification code for device <b>{device.DeviceName}</b> (<code>{device.DeviceId}</code>) is:</p>
                     <div style='background: #fff7ed; border: 2px dashed #ea580c; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;'>
                         <span style='font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #ea580c;'>{code}</span>
                     </div>
                     <p style='color: #475569; font-size: 14px;'>
-                        • Mã có hiệu lực trong <b>5 phút</b> và chỉ dùng <b>1 lần duy nhất</b>.<br/>
-                        • Nhập sai quá <b>5 lần</b> mã sẽ tự động bị hủy.
+                        • This code is valid for <b>5 minutes</b> and can only be used <b>once</b>.<br/>
+                        • After more than <b>5 incorrect attempts</b>, the code will be automatically invalidated.
                     </p>
                 </div>";
 

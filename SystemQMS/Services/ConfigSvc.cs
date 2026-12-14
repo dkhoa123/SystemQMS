@@ -44,7 +44,7 @@ namespace SystemQMS.Services
                 .Include(u => u.UnitConfig)
                 .FirstOrDefaultAsync(u => u.UnitId == unitId);
 
-            if (unit == null) throw new Exception("Không tìm thấy đơn vị.");
+            if (unit == null) throw new Exception("Unit not found.");
 
             if (unit.UnitConfig == null)
             {
@@ -168,10 +168,10 @@ namespace SystemQMS.Services
         public async Task UpdateAudioConfigAsync(int unitId, AudioConfigUpdateDto dto)
         {
             if (dto.TemplateId < 1 || dto.TemplateId > 3)
-                throw new ArgumentException("Mẫu câu đọc chỉ chấp nhận giá trị 1, 2 hoặc 3.");
+                throw new ArgumentException("Audio template only accepts values 1, 2, or 3.");
 
             if (!AllowedSpeeds.Contains(dto.ReadingSpeed))
-                throw new ArgumentException("Tốc độ đọc chỉ chấp nhận: 0.5, 1, 1.5, 2.");
+                throw new ArgumentException("Reading speed only accepts: 0.5, 1, 1.5, 2.");
 
             var config = await _context.UnitConfigs.FirstOrDefaultAsync(c => c.UnitId == unitId);
             if (config == null)

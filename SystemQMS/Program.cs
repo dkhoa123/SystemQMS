@@ -143,7 +143,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Dán token vào đây, không gõ chữ Bearer."
+        Description = "Paste the token here without the 'Bearer' prefix."
     });
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
     {

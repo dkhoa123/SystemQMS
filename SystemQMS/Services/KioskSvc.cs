@@ -70,7 +70,7 @@ namespace SystemQMS.Services
                 d.DeviceType.ToUpper() == "KIOSK" &&
                 d.StatusActive == "AVAILABLE");
             if (!kioskIsAvailable)
-                throw new KeyNotFoundException("Không tìm thấy thiết bị kiosk khả dụng.");
+                throw new KeyNotFoundException("No available kiosk device found.");
 
             var (startOfDay, startOfNextDay) = GetVietnamDayRange();
             var currentTime = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, GetVietnamTimeZone()).TimeOfDay;
@@ -141,13 +141,13 @@ namespace SystemQMS.Services
                 d.DeviceType.ToUpper() == "KIOSK" &&
                 d.StatusActive == "AVAILABLE");
             if (device == null)
-                throw new KeyNotFoundException("Không tìm thấy thiết bị kiosk khả dụng.");
+                throw new KeyNotFoundException("No available kiosk device found.");
 
             var unit = await _context.Units
                 .Include(u => u.UnitConfig)
                 .FirstOrDefaultAsync(u => u.UnitId == device.UnitId);
             if (unit == null)
-                throw new KeyNotFoundException("Không tìm thấy đơn vị của thiết bị kiosk.");
+                throw new KeyNotFoundException("Unit for the kiosk device not found.");
 
             return new KioskDisplayConfigDto
             {
@@ -162,7 +162,7 @@ namespace SystemQMS.Services
             string kioskDeviceId)
         {
             if (string.IsNullOrWhiteSpace(kioskDeviceId))
-                throw new ArgumentException("Thiếu mã thiết bị kiosk.");
+                throw new ArgumentException("Kiosk device ID is required.");
 
             const int maxAttempts = 3;
 
@@ -196,7 +196,7 @@ namespace SystemQMS.Services
 
                     if (service == null || !service.IsActive)
                         throw new InvalidOperationException(
-                            "Dịch vụ không khả dụng."
+                            "Service is unavailable."
                         );
 
                     var loginkiosk = await _context.Devices.FirstOrDefaultAsync(d =>
@@ -209,7 +209,7 @@ namespace SystemQMS.Services
                     );
                      if(loginkiosk == null)
                         throw new InvalidOperationException(
-                            "Thiết bị kiosk chưa đăng nhập hoặc phiên đã hết hạn."
+                            "Kiosk device is not logged in or its session has expired."
                         );
 
                     var kiosk = await _context.Devices.FirstOrDefaultAsync(d =>
@@ -222,7 +222,7 @@ namespace SystemQMS.Services
 
                     if (kiosk == null)
                         throw new KeyNotFoundException(
-                            "Thiết bị kiosk không được phép cấp số cho dịch vụ này."
+                            "Kiosk device is not authorized to issue tickets for this service."
                         );
 
                     var hasWorkingSchedule = await _context.Shedules.AnyAsync(sh =>
@@ -233,7 +233,7 @@ namespace SystemQMS.Services
 
                     if (!hasWorkingSchedule)
                         throw new InvalidOperationException(
-                            "Dịch vụ hiện đang ngoài giờ hoạt động."
+                            "Service is currently outside operating hours."
                         );
 
                     var openCounters = await _context.Counters
@@ -251,7 +251,7 @@ namespace SystemQMS.Services
 
                     if (openCounters.Count == 0)
                         throw new InvalidOperationException(
-                            "Hiện không có quầy tiếp nhận dịch vụ."
+                            "No counter is currently available for this service."
                         );
 
                     var counterIds = openCounters.Select(c => c.Id).ToList();
@@ -270,7 +270,7 @@ namespace SystemQMS.Services
 
                     if (assignedStaff == null)
                         throw new InvalidOperationException(
-                            "Quầy đang mở nhưng chưa có nhân viên hoạt động."
+                            "Counter is open, but no active staff is assigned."
                         );
 
                     var counter = openCounters.First(
@@ -283,7 +283,7 @@ namespace SystemQMS.Services
 
                     if (rule == null)
                         throw new InvalidOperationException(
-                            "Dịch vụ chưa thiết lập quy tắc cấp số."
+                            "Ticket numbering rule has not been configured for this service."
                         );
 
                     var numberSettings = await _context.TicketNumberSettings
@@ -336,7 +336,7 @@ namespace SystemQMS.Services
                     // 3. Kiểm tra hết số
                     if (nextNumber > endNumber)
                         throw new InvalidOperationException(
-                            $"Dịch vụ {service.ServiceName} đã cấp hết số thứ tự."
+                            $"Service {service.ServiceName} has reached its ticket number limit."
                         );
 
                     // 4. Định dạng số
@@ -457,7 +457,7 @@ namespace SystemQMS.Services
 
             if (receipt == null)
                 throw new InvalidOperationException(
-                    "Không thể cấp số sau nhiều lần thử."
+                    "Unable to issue a ticket after multiple attempts."
                 );
 
             // Chỉ gửi SignalR đúng một lần sau khi Commit thành công
@@ -498,7 +498,7 @@ namespace SystemQMS.Services
                 d.DeviceType.ToUpper() == "KIOSK" &&
                 d.StatusActive == "AVAILABLE");
             if (device == null)
-                throw new KeyNotFoundException("Không tìm thấy thiết bị kiosk khả dụng.");
+                throw new KeyNotFoundException("No available kiosk device found.");
 
             return await _context.Counters
                 .Where(c => c.UnitId == device.UnitId &&
@@ -520,14 +520,14 @@ namespace SystemQMS.Services
                 request.Attitude is < 1 or > 4 ||
                 request.Facility is < 1 or > 4 ||
                 request.Satisfaction is < 1 or > 4)
-                throw new ArgumentException("Điểm đánh giá phải nằm trong khoảng 1 đến 4.");
+                throw new ArgumentException("Rating score must be between 1 and 4.");
 
             var device = await _context.Devices.FirstOrDefaultAsync(d =>
                 d.DeviceId == request.DeviceId &&
                 d.DeviceType.ToUpper() == "KIOSK" &&
                 d.StatusActive == "AVAILABLE");
             if (device == null)
-                throw new KeyNotFoundException("Không tìm thấy thiết bị kiosk khả dụng.");
+                throw new KeyNotFoundException("No available kiosk device found.");
 
             var (startOfDay, startOfNextDay) = GetVietnamDayRange();
             var matchingTickets = await _context.Tickets
@@ -539,15 +539,15 @@ namespace SystemQMS.Services
                 .ToListAsync();
 
             if (matchingTickets.Count == 0)
-                throw new KeyNotFoundException("Không tìm thấy số thứ tự trong ngày hôm nay.");
+                throw new KeyNotFoundException("Ticket number not found for today.");
             if (matchingTickets.Count > 1)
-                throw new InvalidOperationException("Số thứ tự bị trùng; vui lòng liên hệ nhân viên.");
+                throw new InvalidOperationException("Duplicate ticket number detected; please contact staff.");
 
             var ticket = matchingTickets[0];
             if (ticket.CounterId != request.CounterId)
-                throw new InvalidOperationException("Quầy được chọn không khớp với số thứ tự.");
+                throw new InvalidOperationException("Selected counter does not match the ticket number.");
             if (ticket.Evaluations.Any())
-                throw new InvalidOperationException("Số thứ tự này đã được đánh giá.");
+                throw new InvalidOperationException("This ticket number has already been reviewed.");
 
             var templateCode = await _context.UnitConfigs
                 .Where(config => config.UnitId == device.UnitId && config.ActiveReviewTemplateId != null)

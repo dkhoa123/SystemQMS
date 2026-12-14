@@ -23,13 +23,13 @@ namespace SystemQMS.Services
                 var unitConfig = await _context.UnitConfigs.FirstOrDefaultAsync(u => u.UnitId == unitId);
                 if (unitConfig == null)
                 {
-                    return new ReserveSlotResponse { IsSuccess = false, Message = "Không tìm thấy cấu hình đơn vị." };
+                    return new ReserveSlotResponse { IsSuccess = false, Message = "Unit configuration not found." };
                 }
 
                 int maxGuests = unitConfig.MaxGuestsPerSlot ?? 0;
                 if (maxGuests <= 0)
                 {
-                    return new ReserveSlotResponse { IsSuccess = false, Message = "Dịch vụ chưa cấu hình số lượt tối đa." };
+                    return new ReserveSlotResponse { IsSuccess = false, Message = "Maximum slots per time slot is not configured." };
                 }
 
                 var currentBookingsCount = await _context.Bookings
@@ -40,7 +40,7 @@ namespace SystemQMS.Services
 
                 if (currentBookingsCount >= maxGuests)
                 {
-                    return new ReserveSlotResponse { IsSuccess = false, Message = "Khung giờ này đã hết lượt. Vui lòng chọn khung giờ khác." };
+                    return new ReserveSlotResponse { IsSuccess = false, Message = "This time slot is full. Please choose another time slot." };
                 }
 
                 if (unitConfig.MaxBookingsPerUserDaily.HasValue)
@@ -51,7 +51,7 @@ namespace SystemQMS.Services
 
                     if (userDailyBookings >= unitConfig.MaxBookingsPerUserDaily.Value)
                     {
-                        return new ReserveSlotResponse { IsSuccess = false, Message = "Bạn đã đạt giới hạn lượt bốc số trong ngày." };
+                        return new ReserveSlotResponse { IsSuccess = false, Message = "You have reached the daily booking limit." };
                     }
                 }
 
@@ -74,14 +74,14 @@ namespace SystemQMS.Services
                 return new ReserveSlotResponse
                 {
                     IsSuccess = true,
-                    Message = "Giữ lượt thành công.",
+                    Message = "Slot reserved successfully.",
                     BookingId = newBooking.Id
                 };
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return new ReserveSlotResponse { IsSuccess = false, Message = $"Đã xảy ra lỗi: {ex.Message}" };
+                return new ReserveSlotResponse { IsSuccess = false, Message = $"An error occurred: {ex.Message}" };
             }
         }
     }

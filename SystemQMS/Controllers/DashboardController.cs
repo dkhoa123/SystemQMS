@@ -34,7 +34,7 @@ namespace SystemQMS.Controllers
                 if (!User.TryGetUnitId(out var unitId))
                 {
                     return Unauthorized(
-                        "Không xác định được đơn vị của tài khoản."
+                        "Unable to determine the account's unit."
                     );
                 }
 
@@ -45,7 +45,7 @@ namespace SystemQMS.Controllers
                     out var parsedFilter))
                 {
                     return BadRequest(
-                        "Filter phải là Gio, Ngay, Tuan hoặc Thang."
+                        "Filter must be Gio, Ngay, Tuan, or Thang."
                     );
                 }
 
@@ -67,7 +67,7 @@ namespace SystemQMS.Controllers
             {
                 return StatusCode(
                     500,
-                    "Lỗi thống kê: " + ex.Message
+                    "Statistics error: " + ex.Message
                 );
             }
         }
@@ -77,7 +77,7 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<TicketStatusDonutDto>> TicketStatus()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized("Không tìm thấy đơn vị trong token.");
+                return Unauthorized("Unit not found in token.");
             return Ok(await dashboardSvc.GetTicketStatusAsync(unitId));
         }
 
@@ -86,7 +86,7 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<CounterServiceSummaryDto>> CounterServiceSummary()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized("Không tìm thấy đơn vị trong token.");
+                return Unauthorized("Unit not found in token.");
             return Ok(await dashboardSvc.GetCounterServiceSummaryAsync(unitId));
         }
 
@@ -99,7 +99,7 @@ namespace SystemQMS.Controllers
             try
             {
                 if (!User.TryGetUnitId(out var unitId))
-                    return Unauthorized("Không tìm thấy đơn vị trong token.");
+                    return Unauthorized("Unit not found in token.");
 
                 // Chuyển string thành enum
                 if (!Enum.TryParse<StatisticsFilter>(
@@ -108,7 +108,7 @@ namespace SystemQMS.Controllers
                     out var parsedFilter))
                 {
                     return BadRequest(
-                        "Filter phải là Gio, Ngay, Tuan hoặc Thang."
+                        "Filter must be Gio, Ngay, Tuan, or Thang."
                     );
                 }
                 var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
@@ -142,7 +142,7 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult> TicketTrend()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized("Không tìm thấy đơn vị trong token.");
+                return Unauthorized("Unit not found in token.");
             return Ok(await dashboardSvc.GetTicketTrendAsync(unitId));
         }
 
@@ -152,7 +152,7 @@ namespace SystemQMS.Controllers
             try
             {
                 if (!User.TryGetUnitId(out var unitId))
-                    return Unauthorized("Không tìm thấy đơn vị trong token.");
+                    return Unauthorized("Unit not found in token.");
 
                 var result = await dashboardSvc.GetServiceStatisticsAsync(
                     unitId

@@ -179,16 +179,16 @@ namespace SystemQMS.Services
                 ticketNumber = t.TicketNumber,
                 serviceName = t.Service?.UnitId == unitId
                     ? t.Service.ServiceName
-                    : "Dịch vụ không thuộc đơn vị",
+                    : "Service does not belong to this unit",
                 issuedTime = t.IssuanceTime.ToString(),
                 usedTime = t.UseTime.ToString(),
                 status = t.Status,
                 staffName = t.Users?.UnitId == unitId
                     ? t.Users.Name
-                    : "Tài khoản không thuộc đơn vị",
+                    : "Account does not belong to this unit",
                 counterName = t.Counter?.UnitId == unitId
                     ? t.Counter.CounterName
-                    : "Quầy không thuộc đơn vị"
+                    : "Counter does not belong to this unit"
             }).ToList();
 
             return new PageResultDto<GetTicketDto>
@@ -274,12 +274,12 @@ namespace SystemQMS.Services
         {
             if (request.StartNumber < 1)
                 throw new ArgumentException(
-                    "Số bắt đầu phải lớn hơn 0."
+                    "Start number must be greater than 0."
                 );
 
             if (request.EndNumber < request.StartNumber)
                 throw new ArgumentException(
-                    "Số kết thúc phải lớn hơn hoặc bằng số bắt đầu."
+                    "End number must be greater than or equal to start number."
                 );
 
             var formulas = await _context.NumberFomulars
@@ -306,7 +306,7 @@ namespace SystemQMS.Services
     IssueTicketRequest request)
         {
             if (request.ServiceId <= 0)
-                throw new ArgumentException("Dịch vụ không hợp lệ.");
+                throw new ArgumentException("Invalid service.");
 
             await using var transaction =
                 await _context.Database.BeginTransactionAsync();
@@ -323,7 +323,7 @@ namespace SystemQMS.Services
 
                 if (user == null)
                     throw new Exception(
-                        "Không tìm thấy tài khoản hoặc tài khoản đã bị khóa."
+                        "Account not found or has been locked."
                     );
 
                 // 2. Kiểm tra dịch vụ
@@ -336,7 +336,7 @@ namespace SystemQMS.Services
 
                 if (service == null)
                     throw new Exception(
-                        "Dịch vụ không tồn tại hoặc đã ngừng hoạt động."
+                        "Service does not exist or is inactive."
                     );
 
                 // 3. Lấy quy tắc cấp số
@@ -347,7 +347,7 @@ namespace SystemQMS.Services
 
                 if (formula == null)
                     throw new Exception(
-                        "Dịch vụ chưa được thiết lập quy tắc cấp số."
+                        "Ticket numbering rule has not been configured for this service."
                     );
 
                 // 4. Khóa theo UnitId + ServiceId.
@@ -398,7 +398,7 @@ namespace SystemQMS.Services
 
                 if (nextNumber > endNumber)
                     throw new Exception(
-                        "Đã hết số thứ tự trong dải số đã thiết lập."
+                        "No more ticket numbers available in the configured range."
                     );
 
                 // 9. Tạo mã số
@@ -417,7 +417,7 @@ namespace SystemQMS.Services
 
                 if (counter == null)
                     throw new Exception(
-                        "Tài khoản chưa được gán quầy hợp lệ."
+                        "Account is not assigned to a valid counter."
                     );
 
                 // 11. Thời gian cấp số

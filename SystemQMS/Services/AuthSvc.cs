@@ -152,13 +152,13 @@ namespace SystemQMS.Services
 
             string body = $@"
                     <div style='font-family:Arial;text-align:center'>
-                         <h2>SystemQMS - Quên mật khẩu</h2>
-                           <p>Mã xác nhận của bạn là:</p>
+                         <h2>SystemQMS - Forgot Password</h2>
+                           <p>Your verification code is:</p>
                     <h1 style='color:#2563eb;letter-spacing:5px'>
                                     {otp}
                         </h1>
-                        <p>Mã OTP có hiệu lực trong 5 phút.</p>
-                    <p>Vui lòng không chia sẻ mã này với bất kỳ ai.</p>
+                        <p>This OTP code is valid for 5 minutes.</p>
+                    <p>Please do not share this code with anyone.</p>
                  </div>
                 ";
 

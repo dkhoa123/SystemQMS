@@ -16,11 +16,11 @@ namespace SystemQMS.ViewModels.NewsDto
 
     public class NewsCreateDto
     {
-        [Required(ErrorMessage = "Tiêu đề không được để trống")]
+        [Required(ErrorMessage = "Title is required.")]
         [MaxLength(255)]
         public string Title { get; set; }
 
-        [Required(ErrorMessage = "Nội dung không được để trống")]
+        [Required(ErrorMessage = "Content is required.")]
         public string Content { get; set; }
 
         public string AttachmentUrl { get; set; }
@@ -30,11 +30,11 @@ namespace SystemQMS.ViewModels.NewsDto
 
     public class NewsUpdateDto
     {
-        [Required(ErrorMessage = "Tiêu đề không được để trống")]
+        [Required(ErrorMessage = "Title is required.")]
         [MaxLength(255)]
         public string Title { get; set; }
 
-        [Required(ErrorMessage = "Nội dung không được để trống")]
+        [Required(ErrorMessage = "Content is required.")]
         public string Content { get; set; }
 
         public string AttachmentUrl { get; set; }

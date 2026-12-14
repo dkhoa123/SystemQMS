@@ -25,7 +25,7 @@ namespace SystemQMS.Controllers
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
             if (!User.TryGetUnitId(out var currentUnitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _slotSvc.ReserveSlotAsync(currentUnitId, request);
 

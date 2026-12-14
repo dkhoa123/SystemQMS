@@ -25,7 +25,7 @@ namespace SystemQMS.Controllers
             int serviceId, CancellationToken ct)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {

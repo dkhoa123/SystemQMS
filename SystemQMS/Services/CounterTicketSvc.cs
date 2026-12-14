@@ -139,7 +139,7 @@ namespace SystemQMS.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return (false, $"Lỗi hệ thống khi gọi danh sách vé: {ex.Message}", new List<TicketOperationResponseDto>());
+                return (false, $"System error while calling tickets: {ex.Message}", new List<TicketOperationResponseDto>());
             }
         }
 

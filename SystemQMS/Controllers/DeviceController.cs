@@ -24,7 +24,7 @@ namespace SystemQMS.Controllers
         public IActionResult CreateDevice([FromBody] CreateDeviceDto device)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -34,14 +34,14 @@ namespace SystemQMS.Controllers
             catch (Exception ex)
             {
                 var innerMessage = ex.InnerException != null ? ex.InnerException.Message : "";
-                throw new Exception($"Error creating device: {ex.Message}. Chi tiết lỗi (Inner): {innerMessage}");
+                throw new Exception($"Error creating device: {ex.Message}. Inner error details: {innerMessage}");
             }
         }
         [HttpPut("updateStatus/{deviceId}")]
         public IActionResult UpdateDeviceStatus(string deviceId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -57,7 +57,7 @@ namespace SystemQMS.Controllers
         public IActionResult UpdateDevice(int deviceId, [FromBody] UpdateDeviceDto device)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -74,7 +74,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetDevice(int deviceId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -91,7 +91,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetAllDevices([FromQuery] FilterDeviceDto filterDevice)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -130,10 +130,10 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GenerateCode(string deviceId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             if (!User.TryGetUserId(out var userId))
-                return Unauthorized(new { message = "Không tìm thấy UserId trong token." });
+                return Unauthorized(new { message = "UserId not found in token." });
 
             try
             {
@@ -167,7 +167,7 @@ namespace SystemQMS.Controllers
         public IActionResult DeleteDevice([FromBody] DeleteDeviceDto devices)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -184,7 +184,7 @@ namespace SystemQMS.Controllers
         public IActionResult UpdateVolumeDevices([FromBody] UpdateVolumnDeviceDto updateVolumnDeviceDto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {

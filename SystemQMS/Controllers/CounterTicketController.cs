@@ -23,10 +23,10 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> CallNext(int id, [FromQuery] int? userId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             if (!TryResolveUserId(userId, out var resolvedUserId))
-                return Unauthorized(new { message = "Không tìm thấy UserId." });
+                return Unauthorized(new { message = "UserId not found." });
 
             var result = await _ticketSvc.CallNextTicketAsync(id, resolvedUserId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -37,10 +37,10 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> CallMultiple(int id, [FromQuery] int? userId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             if (!TryResolveUserId(userId, out var resolvedUserId))
-                return Unauthorized(new { message = "Không tìm thấy UserId." });
+                return Unauthorized(new { message = "UserId not found." });
 
             var result = await _ticketSvc.CallMultipleTicketsAsync(id, resolvedUserId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -51,10 +51,10 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> Recall(int id, string sttId, [FromQuery] int? userId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             if (!TryResolveUserId(userId, out var resolvedUserId))
-                return Unauthorized(new { message = "Không tìm thấy UserId." });
+                return Unauthorized(new { message = "UserId not found." });
 
             var result = await _ticketSvc.RecallTicketAsync(id, sttId, resolvedUserId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -65,7 +65,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> Complete(int id, string sttId, [FromQuery] int userId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _ticketSvc.CompleteTicketAsync(id, sttId, userId, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });
@@ -76,7 +76,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> Skip(int id, string sttId, [FromQuery] int userId, [FromBody] SkipTicketRequestDto? dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _ticketSvc.SkipTicketAsync(id, sttId, userId, dto, unitId);
             if (!result.Success) return BadRequest(new { message = result.Message });

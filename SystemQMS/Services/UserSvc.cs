@@ -144,7 +144,7 @@ namespace SystemQMS.Services
 
             if (user == null)
             {
-                throw new KeyNotFoundException("Không tìm thấy tài khoản.");
+                throw new KeyNotFoundException("Account not found.");
             }
 
             return MapToDto(user, user.Role?.RoleName);
@@ -153,7 +153,7 @@ namespace SystemQMS.Services
         public async Task<UserItemDto> CreateUserAsync(CreateUserDto dto, int unitId)
         {
             if (!await _context.Units.AnyAsync(u => u.UnitId == unitId))
-                throw new InvalidOperationException("Đơn vị trong token không tồn tại.");
+                throw new InvalidOperationException("Unit in token does not exist.");
 
             string fullName = (dto.FullName ?? string.Empty).Trim();
             string username = (dto.Username ?? string.Empty).Trim();
@@ -161,36 +161,36 @@ namespace SystemQMS.Services
             string? phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
 
             if (string.IsNullOrWhiteSpace(fullName))
-                throw new InvalidOperationException("Vui lòng nhập họ tên.");
+                throw new InvalidOperationException("Please enter the full name.");
 
             if (string.IsNullOrWhiteSpace(username))
-                throw new InvalidOperationException("Vui lòng nhập tên đăng nhập.");
+                throw new InvalidOperationException("Please enter the username.");
 
             if (string.IsNullOrWhiteSpace(dto.Password))
-                throw new InvalidOperationException("Vui lòng nhập mật khẩu.");
+                throw new InvalidOperationException("Please enter the password.");
 
             if (!string.IsNullOrEmpty(dto.ConfirmPassword) && dto.Password != dto.ConfirmPassword)
-                throw new InvalidOperationException("Mật khẩu xác nhận không khớp.");
+                throw new InvalidOperationException("Confirmation password does not match.");
 
             if (phone != null && phone.Length > 10)
-                throw new InvalidOperationException("Số điện thoại không được vượt quá 10 ký tự.");
+                throw new InvalidOperationException("Phone number must not exceed 10 characters.");
 
             bool usernameExists = await _context.Users
                 .AnyAsync(u => u.Username != null && u.Username.ToLower() == username.ToLower());
             if (usernameExists)
-                throw new InvalidOperationException("Tên đăng nhập đã tồn tại trong hệ thống.");
+                throw new InvalidOperationException("Username already exists in the system.");
 
             if (email != null)
             {
                 bool emailExists = await _context.Users
                     .AnyAsync(u => u.Email != null && u.Email.ToLower() == email.ToLower());
                 if (emailExists)
-                    throw new InvalidOperationException("Email đã được sử dụng cho tài khoản khác.");
+                    throw new InvalidOperationException("Email is already in use by another account.");
             }
 
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == dto.RoleId);
             if (role == null)
-                throw new InvalidOperationException("Vai trò được chọn không tồn tại.");
+                throw new InvalidOperationException("Selected role does not exist.");
 
             var newUser = new Users
             {
@@ -216,7 +216,7 @@ namespace SystemQMS.Services
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id && u.UnitId == unitId);
             if (user == null)
-                throw new KeyNotFoundException("Không tìm thấy tài khoản.");
+                throw new KeyNotFoundException("Account not found.");
 
             string fullName = (dto.FullName ?? string.Empty).Trim();
             string username = (dto.Username ?? string.Empty).Trim();
@@ -224,30 +224,30 @@ namespace SystemQMS.Services
             string? phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
 
             if (string.IsNullOrWhiteSpace(fullName))
-                throw new InvalidOperationException("Vui lòng nhập họ tên.");
+                throw new InvalidOperationException("Please enter the full name.");
 
             if (string.IsNullOrWhiteSpace(username))
-                throw new InvalidOperationException("Vui lòng nhập tên đăng nhập.");
+                throw new InvalidOperationException("Please enter the username.");
 
             if (phone != null && phone.Length > 10)
-                throw new InvalidOperationException("Số điện thoại không được vượt quá 10 ký tự.");
+                throw new InvalidOperationException("Phone number must not exceed 10 characters.");
 
             bool usernameExists = await _context.Users
                 .AnyAsync(u => u.UserId != id && u.Username != null && u.Username.ToLower() == username.ToLower());
             if (usernameExists)
-                throw new InvalidOperationException("Tên đăng nhập đã tồn tại trong hệ thống.");
+                throw new InvalidOperationException("Username already exists in the system.");
 
             if (email != null)
             {
                 bool emailExists = await _context.Users
                     .AnyAsync(u => u.UserId != id && u.Email != null && u.Email.ToLower() == email.ToLower());
                 if (emailExists)
-                    throw new InvalidOperationException("Email đã được sử dụng cho tài khoản khác.");
+                    throw new InvalidOperationException("Email is already in use by another account.");
             }
 
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == dto.RoleId);
             if (role == null)
-                throw new InvalidOperationException("Vai trò được chọn không tồn tại.");
+                throw new InvalidOperationException("Selected role does not exist.");
 
             user.Name = fullName;
             user.Username = username;
@@ -265,13 +265,13 @@ namespace SystemQMS.Services
         {
             var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == id && u.UnitId == unitId);
             if (user == null)
-                throw new KeyNotFoundException("Không tìm thấy tài khoản.");
+                throw new KeyNotFoundException("Account not found.");
 
             if (string.IsNullOrWhiteSpace(dto.NewPassword))
-                throw new InvalidOperationException("Vui lòng nhập mật khẩu mới.");
+                throw new InvalidOperationException("Please enter a new password.");
 
             if (!string.IsNullOrEmpty(dto.ConfirmPassword) && dto.NewPassword != dto.ConfirmPassword)
-                throw new InvalidOperationException("Mật khẩu xác nhận không khớp.");
+                throw new InvalidOperationException("Confirmation password does not match.");
 
             user.Password = _passwordHasher.HashPassword(user, dto.NewPassword);
             await _context.SaveChangesAsync();
@@ -280,7 +280,7 @@ namespace SystemQMS.Services
         public async Task DeleteUsersAsync(DeleteUserDto ids, int unitId)
         {
             if (ids == null || ids.UserIds.Count == 0)
-                throw new InvalidOperationException("Vui lòng chọn ít nhất một tài khoản để xóa.");
+                throw new InvalidOperationException("Please select at least one account to delete.");
 
             var distinctIds = ids.UserIds.Distinct().ToList();
             var users = await _context.Users
@@ -288,7 +288,7 @@ namespace SystemQMS.Services
                 .ToListAsync();
 
             if (users.Count != distinctIds.Count)
-                throw new KeyNotFoundException("Không tìm thấy tài khoản cần xóa.");
+                throw new KeyNotFoundException("Account to delete not found.");
 
             foreach (var user in users)
             {
@@ -300,7 +300,7 @@ namespace SystemQMS.Services
                 if (hasHistory)
                 {
                     throw new InvalidOperationException(
-                        $"Không thể xóa tài khoản '{user.Username}' vì đã phát sinh dữ liệu lịch sử hoặc cấp số liên quan."
+                        $"Cannot delete account '{user.Username}' because it has related history or ticket records."
                     );
                 }
             }

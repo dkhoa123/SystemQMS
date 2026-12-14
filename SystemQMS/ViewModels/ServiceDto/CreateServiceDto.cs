@@ -6,7 +6,7 @@ namespace SystemQMS.ViewModels.ServiceDto
     public class CreateServiceDto
     {
        public string serviceCode { get; set; } = string.Empty;
-        [Required(ErrorMessage = "Tên dịch vụ là bắt buộc")]
+        [Required(ErrorMessage = "Service name is required.")]
         public string serviceName { get; set; } = string.Empty;
         public string? description { get; set; }
         public string? status { get; set; } = "ACTIVE";

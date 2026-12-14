@@ -24,7 +24,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetReviews([FromQuery] FilterReviewDto filter)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = _reviewSvc.GetReviews(filter, unitId);
             return Ok(result);
@@ -34,12 +34,12 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> SubmitReview([FromBody] SubmitReviewRequest request)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
                 await _reviewSvc.SubmitReviewAsync(request, unitId);
-                return Ok(new { message = "Gửi đánh giá thành công." });
+                return Ok(new { message = "Review submitted successfully." });
             }
             catch (KeyNotFoundException ex)
             {
@@ -58,7 +58,7 @@ namespace SystemQMS.Controllers
         [FromQuery] int pageSize = 10)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _reviewSvc.GetAllAsync(
                 unitId,
@@ -73,12 +73,12 @@ namespace SystemQMS.Controllers
         public async Task<ActionResult<ReviewTemplateDetailDto>> GetById(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _reviewSvc.GetByIdAsync(id, unitId);
 
             if (result == null)
-                return NotFound(new { message = "Không tìm thấy mẫu đánh giá." });
+                return NotFound(new { message = "Review template not found." });
 
             return Ok(result);
         }
@@ -88,7 +88,7 @@ namespace SystemQMS.Controllers
             [FromBody] SaveReviewTemplateRequest request)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -111,7 +111,7 @@ namespace SystemQMS.Controllers
             [FromBody] SaveReviewTemplateRequest request)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -133,13 +133,13 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> Delete(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
                 await _reviewSvc.DeleteAsync(id, unitId);
 
-                return Ok(new { message = "Xóa mẫu đánh giá thành công." });
+                return Ok(new { message = "Review template deleted successfully." });
             }
             catch (KeyNotFoundException ex)
             {
@@ -152,13 +152,13 @@ namespace SystemQMS.Controllers
             [FromBody] DeleteManyReviewTemplatesRequest request)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
                 await _reviewSvc.DeleteManyAsync(request.Ids, unitId);
 
-                return Ok(new { message = "Xóa các mẫu đánh giá thành công." });
+                return Ok(new { message = "Review templates deleted successfully." });
             }
             catch (KeyNotFoundException ex)
             {

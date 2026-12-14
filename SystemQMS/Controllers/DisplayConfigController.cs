@@ -23,10 +23,10 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetDisplayConfig()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var config = await _configService.GetDisplayConfigAsync(unitId);
-            if (config == null) return NotFound("Chưa có cấu hình cho đơn vị này.");
+            if (config == null) return NotFound("Configuration not found for this unit.");
             return Ok(config);
         }
 
@@ -34,20 +34,20 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> UpdateDisplayConfig([FromForm] DisplayConfigUpdateDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var updatedConfig = await _configService.UpdateDisplayConfigAsync(unitId, dto);
-            return Ok(new { message = "Cập nhật thành công", data = updatedConfig });
+            return Ok(new { message = "Updated successfully.", data = updatedConfig });
         }
 
         [HttpDelete("{fieldName}")]
         public async Task<IActionResult> ResetDisplayField(string fieldName)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             await _configService.ResetDisplayFieldAsync(unitId, fieldName);
-            return Ok(new { message = $"Đã reset trường {fieldName} về mặc định." });
+            return Ok(new { message = $"Field {fieldName} has been reset to default." });
         }
     }
 }

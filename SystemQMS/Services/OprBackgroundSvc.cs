@@ -31,7 +31,7 @@ namespace SystemQMS.Services
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             _logger.LogInformation(
-                "OPR background service khởi động: timeout={Timeout}s, chu kỳ quét={Interval}s",
+                "OPR background service started: timeout={Timeout}s, scanInterval={Interval}s",
                 _transferTimeoutSeconds, _scanIntervalSeconds);
 
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(_scanIntervalSeconds));
@@ -48,7 +48,7 @@ namespace SystemQMS.Services
                 catch (Exception ex)
                 {
                     // Không để 1 vòng lỗi giết cả job
-                    _logger.LogError(ex, "Lỗi khi chạy job OPR");
+                    _logger.LogError(ex, "Error running OPR background job");
                 }
 
                 try
@@ -90,14 +90,14 @@ namespace SystemQMS.Services
                 {
                     await TransferSvc.ApplyAcceptAsync(context, change, isAuto: true, ct);
                     _logger.LogInformation(
-                        "Tự động nhận chuyển quầy sau {Timeout}s: TransferId={TransferId}, SttId={SttId}, To={To}",
+                        "Auto-accepted counter transfer after {Timeout}s: TransferId={TransferId}, SttId={SttId}, To={To}",
                         _transferTimeoutSeconds, change.Id, change.SttId, change.CounterIdReceive);
                 }
                 catch (KeyNotFoundException ex)
                 {
                     // Phiếu không còn tồn tại: đóng yêu cầu để không quét lại mãi
                     _logger.LogWarning(ex,
-                        "Không tự nhận được chuyển quầy: TransferId={TransferId}, SttId={SttId}",
+                        "Failed to auto-accept counter transfer: TransferId={TransferId}, SttId={SttId}",
                         change.Id, change.SttId);
                     change.Status = CounterChangeStatus.Rejected;
                     await context.SaveChangesAsync(ct);
@@ -128,7 +128,7 @@ namespace SystemQMS.Services
             }
 
             await context.SaveChangesAsync(ct);
-            _logger.LogInformation("Qua ngày mới, mở lại {Count} quầy đang ngưng nhận phiếu", paused.Count);
+            _logger.LogInformation("New day started; reopened {Count} paused counters", paused.Count);
         }
     }
 }

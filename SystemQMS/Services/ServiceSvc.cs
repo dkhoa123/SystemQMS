@@ -287,14 +287,14 @@ namespace SystemQMS.Services
                 .AnyAsync(u => u.UnitId == unitId);
 
             if (!unitExists)
-                throw new Exception("Đơn vị không tồn tại.");
+                throw new Exception("Unit does not exist.");
 
             // 2. Kiểm tra mã dịch vụ trùng
             var serviceCodeExists = await _context.Services
                 .AnyAsync(s => s.ServiceId == dto.serviceCode && s.UnitId == unitId);
 
             if (serviceCodeExists)
-                throw new Exception("Mã dịch vụ đã tồn tại.");
+                throw new Exception("Service code already exists.");
 
             // 3. Chuẩn hóa dữ liệu
             var status = string.IsNullOrWhiteSpace(dto.status)
@@ -316,7 +316,7 @@ namespace SystemQMS.Services
                 }
                 catch (FormatException)
                 {
-                    throw new Exception("Ảnh không đúng định dạng Base64.");
+                    throw new Exception("Image is not in valid Base64 format.");
                 }
             }
 
@@ -332,7 +332,7 @@ namespace SystemQMS.Services
                 .ToListAsync();
 
             if (counters.Count != requestedCounterIds.Count)
-                throw new Exception("Có quầy không tồn tại hoặc không thuộc đơn vị.");
+                throw new Exception("One or more counters do not exist or do not belong to this unit.");
 
             // 5. Chuẩn bị danh sách ca làm việc từ shiftIds
             var requestedShiftIds = (dto.schedule ?? new Dictionary<string, ServiceScheduleDayDto>())
@@ -360,7 +360,7 @@ namespace SystemQMS.Services
                     .ToList();
 
                 throw new Exception(
-                    $"Không tìm thấy mã ca làm việc: {string.Join(", ", missingCodes)}");
+                    $"Shift code(s) not found: {string.Join(", ", missingCodes)}");
             }
 
             // Tạo Dictionary để tra cứu mã ca -> ID database
@@ -414,7 +414,7 @@ namespace SystemQMS.Services
                         var dayDto = item.Value;
 
                         if (dayName.Length > 20)
-                            throw new Exception($"Tên thứ '{dayName}' vượt quá 20 ký tự.");
+                            throw new Exception($"Day name '{dayName}' exceeds 20 characters.");
 
                         TimeSpan? startTime = null;
                         TimeSpan? endTime = null;
@@ -427,7 +427,7 @@ namespace SystemQMS.Services
                                 out var parsedStart))
                             {
                                 throw new Exception(
-                                    $"Giờ bắt đầu của {dayName} không hợp lệ.");
+                                    $"Invalid start time for {dayName}.");
                             }
 
                             startTime = parsedStart;
@@ -441,7 +441,7 @@ namespace SystemQMS.Services
                                 out var parsedEnd))
                             {
                                 throw new Exception(
-                                    $"Giờ kết thúc của {dayName} không hợp lệ.");
+                                    $"Invalid end time for {dayName}.");
                             }
 
                             endTime = parsedEnd;
@@ -451,7 +451,7 @@ namespace SystemQMS.Services
                             && startTime.Value >= endTime.Value)
                         {
                             throw new Exception(
-                                $"Giờ bắt đầu phải nhỏ hơn giờ kết thúc ở {dayName}.");
+                                $"Start time must be earlier than end time for {dayName}.");
                         }
 
                         var schedule = new ServiceSchedule
@@ -490,7 +490,7 @@ namespace SystemQMS.Services
                     .FirstOrDefaultAsync(s => s.Id == service.Id);
 
                 if (savedService == null)
-                    throw new Exception("Không tìm thấy dịch vụ sau khi tạo.");
+                    throw new Exception("Service not found after creation.");
 
                 // 10. Map dữ liệu đã lưu sang Response DTO
                 var response = new ServiceResponseDto
@@ -545,7 +545,7 @@ namespace SystemQMS.Services
 
             if (service == null)
             {
-                throw new Exception($"Không tìm thấy dịch vụ có ID = {id}");
+                throw new Exception($"Service with ID = {id} not found.");
             }
 
             // 2. Cập nhật thông tin cơ bản
@@ -658,19 +658,19 @@ namespace SystemQMS.Services
             {
                 var result = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId && s.UnitId == unitId);
                  if(result == null)
-                return (false, $"Không tìm thấy dịch vụ có ID = {serviceId}");
+                return (false, $"Service with ID = {serviceId} not found.");
 
                 bool hasTickets = await _context.Tickets.AnyAsync(t => t.ServiceId == result.Id);
                 bool hasBookings = await _context.Bookings.AnyAsync(b => b.ServiceId == result.Id);
 
                 if (hasTickets || hasBookings)
-                    return (false, "Không thể xóa dịch vụ này vì đã có phiếu STT hoặc lịch hẹn phát sinh. Hãy chuyển trạng thái sang 'Ngưng hoạt động'.");
+                    return (false, "Cannot delete this service because it has existing tickets or bookings. Please change its status to 'Inactive'.");
 
                 _context.Services.Remove(result);
             }
             await _context.SaveChangesAsync();
 
-            return (true, "Xóa dịch vụ thành công.");
+            return (true, "Service deleted successfully.");
         }
 
         

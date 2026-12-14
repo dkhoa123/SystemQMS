@@ -92,19 +92,19 @@ namespace SystemQMS.Services
                 .ToListAsync();
 
             if (matchingTickets.Count > 1)
-                throw new InvalidOperationException("Có nhiều số thứ tự trùng khớp; vui lòng bổ sung mã phiếu để xác định chính xác.");
+                throw new InvalidOperationException("Multiple matching ticket numbers found; please provide the ticket ID to identify it accurately.");
 
             var ticket = matchingTickets.SingleOrDefault();
 
             if (ticket == null)
-                throw new KeyNotFoundException("Không tìm thấy số thứ tự trong ngày dịch vụ đã chọn.");
+                throw new KeyNotFoundException("Ticket number not found for the selected service date.");
 
             if (ticket.Evaluations.Any())
-                throw new InvalidOperationException("Số thứ tự này đã được đánh giá.");
+                throw new InvalidOperationException("This ticket number has already been reviewed.");
 
             var counterIds = request.CounterIds.Distinct().ToList();
             if (counterIds.Count > 0 && !counterIds.Contains(ticket.CounterId))
-                throw new InvalidOperationException("Quầy được chọn không khớp với số thứ tự.");
+                throw new InvalidOperationException("Selected counter does not match the ticket number.");
 
             var templateCode = await _context.UnitConfigs
                 .Where(c => c.UnitId == unitId && c.ActiveReviewTemplateId != null)
@@ -138,7 +138,7 @@ namespace SystemQMS.Services
             "normal" => 2,
             "good" => 3,
             "verygood" => 4,
-            _ => throw new InvalidOperationException("Mức đánh giá không hợp lệ.")
+            _ => throw new InvalidOperationException("Invalid rating value.")
         };
 
         public async Task<ReviewTemplatePagedResult> GetAllAsync(
@@ -258,7 +258,7 @@ namespace SystemQMS.Services
             if (codeExists)
             {
                 throw new InvalidOperationException(
-                    $"Mã mẫu đánh giá '{code}' đã tồn tại.");
+                    $"Review template code '{code}' already exists.");
             }
 
             var template = new ReviewTemplate
@@ -299,7 +299,7 @@ namespace SystemQMS.Services
                     !x.IsDeleted);
 
             if (template == null)
-                throw new KeyNotFoundException("Không tìm thấy mẫu đánh giá.");
+                throw new KeyNotFoundException("Review template not found.");
 
             var newCode = request.Code.Trim();
 
@@ -312,7 +312,7 @@ namespace SystemQMS.Services
             if (codeExists)
             {
                 throw new InvalidOperationException(
-                    $"Mã mẫu đánh giá '{newCode}' đã tồn tại.");
+                    $"Review template code '{newCode}' already exists.");
             }
 
             template.Code = newCode;
@@ -343,7 +343,7 @@ namespace SystemQMS.Services
                     !x.IsDeleted);
 
             if (template == null)
-                throw new KeyNotFoundException("Không tìm thấy mẫu đánh giá.");
+                throw new KeyNotFoundException("Review template not found.");
 
             template.IsDeleted = true;
 
@@ -361,7 +361,7 @@ namespace SystemQMS.Services
 
             if (uniqueIds.Count == 0)
                 throw new InvalidOperationException(
-                    "Vui lòng chọn ít nhất một mẫu đánh giá.");
+                    "Please select at least one review template.");
 
             var templates = await _context.ReviewTemplates
                 .Where(x =>
@@ -373,7 +373,7 @@ namespace SystemQMS.Services
             if (templates.Count != uniqueIds.Count)
             {
                 throw new KeyNotFoundException(
-                    "Một hoặc nhiều mẫu đánh giá không tồn tại.");
+                    "One or more review templates do not exist.");
             }
 
             foreach (var template in templates)
@@ -402,12 +402,12 @@ namespace SystemQMS.Services
                     !x.IsDeleted);
 
             if (template == null)
-                throw new KeyNotFoundException("Không tìm thấy mẫu đánh giá.");
+                throw new KeyNotFoundException("Review template not found.");
 
             var unitConfig = await _context.UnitConfigs
                 .FirstOrDefaultAsync(x => x.UnitId == unitId);
             if (unitConfig == null)
-                throw new InvalidOperationException("Đơn vị chưa có cấu hình UnitConfig.");
+                throw new InvalidOperationException("Unit does not have a UnitConfig configured.");
 
             unitConfig.ActiveReviewTemplateId = id;
 
@@ -518,23 +518,23 @@ namespace SystemQMS.Services
             SaveReviewTemplateRequest request)
         {
             if (string.IsNullOrWhiteSpace(request.Code))
-                throw new InvalidOperationException("Vui lòng nhập mã đánh giá.");
+                throw new InvalidOperationException("Please enter the review template code.");
 
             if (string.IsNullOrWhiteSpace(request.Name))
-                throw new InvalidOperationException("Vui lòng nhập tên đánh giá.");
+                throw new InvalidOperationException("Please enter the review template name.");
 
             if (string.IsNullOrWhiteSpace(request.Content))
-                throw new InvalidOperationException("Vui lòng nhập nội dung đánh giá.");
+                throw new InvalidOperationException("Please enter the review template content.");
 
             if (request.Questions == null || request.Questions.Count == 0)
-                throw new InvalidOperationException("Mẫu phải có ít nhất một câu hỏi.");
+                throw new InvalidOperationException("Template must contain at least one question.");
 
             foreach (var question in request.Questions)
             {
                 if (string.IsNullOrWhiteSpace(question.Title))
                 {
                     throw new InvalidOperationException(
-                        "Vui lòng nhập tiêu đề cho tất cả câu hỏi.");
+                        "Please enter a title for all questions.");
                 }
 
                 var type = question.Type.Trim().ToLowerInvariant();
@@ -542,7 +542,7 @@ namespace SystemQMS.Services
                 if (type != "choice" && type != "text")
                 {
                     throw new InvalidOperationException(
-                        "Loại câu hỏi chỉ được là choice hoặc text.");
+                        "Question type must be either choice or text.");
                 }
 
                 if (type == "choice")
@@ -553,7 +553,7 @@ namespace SystemQMS.Services
                     if (optionCount < 2)
                     {
                         throw new InvalidOperationException(
-                            $"Câu hỏi '{question.Title}' phải có ít nhất 2 lựa chọn.");
+                            $"Question '{question.Title}' must have at least 2 options.");
                     }
                 }
             }

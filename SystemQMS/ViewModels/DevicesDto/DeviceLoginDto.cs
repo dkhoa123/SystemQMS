@@ -9,7 +9,7 @@ namespace SystemQMS.ViewModels.DevicesDto
 
         [Required]
         [RegularExpression(@"^\d{6}$",
-            ErrorMessage = "Mã đăng nhập phải gồm 6 chữ số")]
+            ErrorMessage = "Login code must be 6 digits.")]
         public string code { get; set; } = string.Empty;
     }
 }

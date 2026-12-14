@@ -25,7 +25,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetPagedUsers([FromQuery] UserQueryDto query)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             var result = await _userSvc.GetPagedUsersAsync(query, unitId);
             return Ok(result);
@@ -35,7 +35,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> GetUserDetail(int id)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -52,7 +52,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -69,7 +69,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> UpdateUserAccount(int id, [FromBody] UpdateUserDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -90,12 +90,12 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> ChangePassword(int id, [FromBody] ChangeUserPasswordDto dto)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
                 await _userSvc.ChangePasswordAsync(id, dto, unitId);
-                return Ok(new { message = "Đổi mật khẩu thành công." });
+                return Ok(new { message = "Password changed successfully." });
             }
             catch (KeyNotFoundException ex)
             {
@@ -111,7 +111,7 @@ namespace SystemQMS.Controllers
         public async Task<IActionResult> DeleteUsers([FromBody] DeleteUserDto ids)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {

@@ -43,7 +43,7 @@ public class ScheduleSvc : IScheduleSvc
     public async Task<bool> IsWithinOperatingHoursAsync(int serviceId, int unitId, CancellationToken ct = default)
     {
         if (!await _context.Services.AnyAsync(x => x.Id == serviceId && x.UnitId == unitId, ct))
-            throw new KeyNotFoundException("Dịch vụ không tồn tại");
+            throw new KeyNotFoundException("Service does not exist.");
 
         var shifts = await _context.Shedules
             .Where(x => x.ServiceId == serviceId && x.Service.UnitId == unitId)
@@ -57,7 +57,7 @@ public class ScheduleSvc : IScheduleSvc
     {
         var service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId && s.UnitId == unitId, ct);
         if (service == null)
-            throw new KeyNotFoundException("Dịch vụ không tồn tại");
+            throw new KeyNotFoundException("Service does not exist.");
 
         var now = DateTimeOffset.Now;
         var shifts = await _context.Shedules

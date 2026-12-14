@@ -34,7 +34,7 @@ namespace SystemQMS.Controllers
             var role = await _roleService.GetRoleByIdAsync(id);
             if (role == null)
             {
-                return NotFound(new { message = "Không tìm thấy vai trò." });
+                return NotFound(new { message = "Role not found." });
             }
             return Ok(role);
         }
@@ -72,7 +72,7 @@ namespace SystemQMS.Controllers
                 var updated = await _roleService.UpdateRoleAsync(id, dto);
                 if (updated == null)
                 {
-                    return NotFound(new { message = "Không tìm thấy vai trò." });
+                    return NotFound(new { message = "Role not found." });
                 }
                 return Ok(updated);
             }
@@ -93,7 +93,7 @@ namespace SystemQMS.Controllers
                     .ToList();
 
                 await _roleService.DeleteRolesAsync(parsedIds);
-                return Ok(new { message = "Xóa vai trò thành công." });
+                return Ok(new { message = "Role deleted successfully." });
             }
             catch (InvalidOperationException ex)
             {

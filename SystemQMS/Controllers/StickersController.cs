@@ -28,7 +28,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetStatistics()
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
             var statistics = _sticker.GetStatistics(unitId);
             return Ok(statistics);
         }
@@ -37,7 +37,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetTickets([FromQuery] FilterTicketDto filter)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
             var tickets = _sticker.GetTickets(filter, unitId);
 
             return Ok(tickets);
@@ -87,14 +87,14 @@ namespace SystemQMS.Controllers
                     return NotFound(new
                     {
                         success = false,
-                        message = "Đơn vị chưa có quy tắc cấp số."
+                        message = "This unit has no ticket numbering rules configured."
                     });
                 }
 
                 return Ok(new
                 {
                     success = true,
-                    message = "Cập nhật dải số thành công."
+                    message = "Ticket number range updated successfully."
                 });
             }
             catch (ArgumentException ex)
@@ -137,7 +137,7 @@ namespace SystemQMS.Controllers
                 return Ok(new
                 {
                     success = true,
-                    message = "Cấp số thành công.",
+                    message = "Ticket issued successfully.",
                     data = result
                 });
             }

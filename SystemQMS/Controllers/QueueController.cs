@@ -23,7 +23,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetTickets(int counterId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -39,7 +39,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetFilteredTickets(int counterId, [FromQuery] FilterQueueDto filter)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -55,7 +55,7 @@ namespace SystemQMS.Controllers
         public IActionResult GetHistory(int counterId)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
@@ -71,7 +71,7 @@ namespace SystemQMS.Controllers
         public IActionResult Call(int counterId, [FromBody] CallRequest req)
         {
             if (!User.TryGetUnitId(out var unitId))
-                return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
+                return Unauthorized(new { message = "UnitId not found in token." });
 
             try
             {
