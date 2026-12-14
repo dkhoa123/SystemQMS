@@ -199,6 +199,19 @@ namespace SystemQMS.Services
                             "Dịch vụ không khả dụng."
                         );
 
+                    var loginkiosk = await _context.Devices.FirstOrDefaultAsync(d =>
+                        d.DeviceId == kioskDeviceId &&
+                        d.UnitId == service.UnitId &&
+                        d.DeviceType.ToUpper() == "KIOSK" &&
+                        d.StatusActive == "AVAILABLE" &&
+                        d.SessionTokenHash != null && 
+                        d.SessionExpiresAt > now
+                    );
+                     if(loginkiosk == null)
+                        throw new InvalidOperationException(
+                            "Thiết bị kiosk chưa đăng nhập hoặc phiên đã hết hạn."
+                        );
+
                     var kiosk = await _context.Devices.FirstOrDefaultAsync(d =>
                         d.DeviceId == kioskDeviceId &&
                         d.UnitId == service.UnitId &&

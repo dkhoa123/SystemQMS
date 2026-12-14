@@ -37,7 +37,7 @@ namespace SystemQMS.Services
             var counter = _context.Counters.AsNoTracking()
                    .FirstOrDefault(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null)
-                throw new KeyNotFoundException("Quầy không tồn tại");
+                throw new KeyNotFoundException("Counter not found");
             return new CounterStateResponse
             {
                 issued = _context.Tickets.Count(s => s.CounterId == counter.Id && s.UnitId == unitId && s.Service != null && s.Service.UnitId == unitId && s.Status == "PROCESSING"),
@@ -51,7 +51,7 @@ namespace SystemQMS.Services
         public PageResultDto<QueueTicketDto> GetCounterTickets(FilterQueueDto filter, int unitId, int counterId)
         {
             if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
-                throw new KeyNotFoundException("Quầy không tồn tại");
+                throw new KeyNotFoundException("Counter not found");
 
             var query = _context.Tickets
                 .Include(s => s.Service)
@@ -115,7 +115,7 @@ namespace SystemQMS.Services
         public List<HistoryItemResponse> GetCounterHistory(int counterId, int unitId)
         {
             if (!_context.Counters.Any(c => c.Id == counterId && c.UnitId == unitId))
-                throw new KeyNotFoundException("Quầy không tồn tại");
+                throw new KeyNotFoundException("Counter not found");
 
             var sticker = _context.Ticket
         .AsNoTracking()
@@ -142,7 +142,7 @@ namespace SystemQMS.Services
         {
             var counter = _context.Counters.AsNoTracking()
                 .FirstOrDefault(c => c.Id == counterId && c.UnitId == unitId)
-                ?? throw new KeyNotFoundException("Quầy không tồn tại");
+                ?? throw new KeyNotFoundException("Counter not found");
 
             var ticket = _context.Tickets
                 .Include(t => t.Service)
@@ -152,7 +152,7 @@ namespace SystemQMS.Services
                 t.CounterId == counterId &&
                 t.Service != null &&
                 t.Service.UnitId == unitId)
-                ?? throw new KeyNotFoundException("Không tìm thấy số thứ tự");
+                ?? throw new KeyNotFoundException("number ticket not found");
 
             if(ticket.Stage != "ACCEPTED")
             {
@@ -168,7 +168,7 @@ namespace SystemQMS.Services
             }
             else
             {
-                throw new InvalidOperationException("Số thứ tự không ở trạng thái chờ hoặc đã được gán cho quầy khác.");
+                throw new InvalidOperationException("number ticket is not in the correct state.");
             }
         }
 
@@ -177,7 +177,7 @@ namespace SystemQMS.Services
         {
             var counter = _context.Counters.AsNoTracking()
                 .FirstOrDefault(c => c.Id == counterId && c.UnitId == unitId)
-                ?? throw new KeyNotFoundException("Quầy không tồn tại");
+                ?? throw new KeyNotFoundException("Counter not found");
 
             var tickets = _context.Tickets
                 .Include(t => t.Service)

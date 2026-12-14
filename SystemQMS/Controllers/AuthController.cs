@@ -57,7 +57,7 @@ namespace SystemQMS.Controllers
 
                 return Ok(new
                 {
-                    message = "If the email exists, an OTP will be sent."
+                    message = "OTP will be sent to your email."
                 });
             }
             catch (Exception ex)
