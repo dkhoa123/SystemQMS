@@ -196,5 +196,20 @@ namespace SystemQMS.Controllers
                 return BadRequest(new { message = ex.Message });
             }
         }
+
+        [HttpPost("logout/{deviceId}")]
+        [AllowAnonymous]
+        public IActionResult LogoutDevice(string deviceId)
+        {
+            try
+            {
+                _devService.Logout(deviceId);
+                return Ok(new { message = "Logout successful." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
     }
 }

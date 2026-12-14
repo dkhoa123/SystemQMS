@@ -19,6 +19,8 @@ namespace SystemQMS.Services.Interface
         public Task<(bool Confirmed, bool Expired)> GetKioskLoginStatus(string deviceId, string code);
         public Task<object> LoginCode(DeviceLoginDto dev);
 
+        public Task<object> Logout(string deviceId);
+
         public string DeleteDevice(DeleteDeviceDto devices, int unitId);
         public string UpdateVolumeDevices(UpdateVolumnDeviceDto updateVolumnDeviceDto, int unitId);
     }

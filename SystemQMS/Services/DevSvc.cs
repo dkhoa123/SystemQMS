@@ -499,5 +499,26 @@ namespace SystemQMS.Services
             _context.SaveChanges();
             return "Volume updated successfully";
         }
+
+        public Task<object> Logout(string deviceId)
+        {
+            
+            var device = _context.Devices.FirstOrDefault(d => d.DeviceId == deviceId);
+            
+            if (device == null)
+            {
+                throw new Exception("Device not found");
+            }
+
+            if(device.SessionTokenHash == null || device.SessionExpiresAt == null || device.SessionExpiresAt < DateTime.UtcNow)
+            {
+                throw new Exception("Device is not logged in or session has already expired.");
+            }
+
+            device.SessionTokenHash = null;
+            device.SessionExpiresAt = null;
+            _context.SaveChanges();
+            return Task.FromResult<object>(new { message = "Device logged out successfully" });
+        }
     }
 }
