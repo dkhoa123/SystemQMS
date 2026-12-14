@@ -7,50 +7,100 @@
     <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
     <style>
         :root {
-            --primary: #2563eb;
-            --bg: #0b1120;
-            --surface: #111827;
-            --surface-2: #1f2937;
-            --border: #374151;
-            --text: #f9fafb;
-            --muted: #9ca3af;
-            --success: #22c55e;
-            --warning: #f59e0b;
-            --danger: #ef4444;
+            --primary: #dc2626;
+            --primary-dark: #b91c1c;
+            --primary-deep: #991b1b;
+            --primary-soft: #fef2f2;
+            --primary-tint: #fee2e2;
+            --primary-border: #fecaca;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --surface-2: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #111827;
+            --text-secondary: #374151;
+            --muted: #64748b;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 8px 24px rgba(220, 38, 38, 0.08);
         }
 
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
-            padding: 20px;
+            padding: 24px 16px;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
+            line-height: 1.5;
         }
 
         .container {
-            max-width: 960px;
+            max-width: 980px;
             margin: 0 auto;
             display: grid;
-            gap: 16px;
+            gap: 18px;
+        }
+
+        .brand-header {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            color: #ffffff;
+            border-radius: 14px;
+            padding: 18px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .brand-sub {
+            font-size: 0.84rem;
+            color: rgba(255, 255, 255, 0.88);
+            margin-top: 2px;
         }
 
         .card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 18px;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
         }
 
         .card h2 {
-            margin: 0 0 12px;
+            margin: 0 0 14px;
             font-size: 1.02rem;
+            font-weight: 700;
+            color: var(--text);
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 10px;
             flex-wrap: wrap;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card h2 code,
+        .helper code {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 0.86em;
+            border: 1px solid var(--primary-border);
         }
 
         .role-bar {
@@ -58,43 +108,53 @@
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
 
         .tab-group {
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
+            background: var(--surface-2);
+            padding: 5px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
         }
 
         .tab-btn {
-            padding: 10px 16px;
+            padding: 9px 16px;
             border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--surface-2);
-            color: var(--text);
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
             cursor: pointer;
             font-weight: 600;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
+            transition: all 0.18s ease;
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: var(--primary);
+            background: rgba(220, 38, 38, 0.06);
         }
 
         .tab-btn.active {
             background: var(--primary);
-            border-color: var(--primary);
-            color: #fff;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
         }
 
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 12px;
-            margin-bottom: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 14px;
         }
 
         .field {
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 6px;
         }
 
         .field.full {
@@ -103,52 +163,102 @@
 
         label {
             font-size: 0.82rem;
-            color: var(--muted);
-            font-weight: 500;
+            color: var(--text-secondary);
+            font-weight: 600;
         }
 
         input, select {
             width: 100%;
-            padding: 8px 10px;
+            padding: 9px 12px;
             border-radius: 8px;
-            border: 1px solid var(--border);
-            background: #030712;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
             color: var(--text);
             font-size: 0.9rem;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
         }
 
         .btn-row {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 10px;
             align-items: center;
         }
 
         button.action {
             cursor: pointer;
-            border: none;
+            border: 1px solid transparent;
             border-radius: 8px;
-            padding: 9px 15px;
+            padding: 9px 16px;
             font-size: 0.88rem;
             font-weight: 600;
-            color: #fff;
+            color: #ffffff;
             background: var(--primary);
+            transition: all 0.16s ease;
         }
 
-        button.action:hover:not(:disabled) { filter: brightness(1.1); }
-        button.action:disabled { opacity: 0.5; cursor: not-allowed; }
-        button.secondary { background: #4b5563; }
-        button.success { background: #16a34a; }
-        button.danger { background: #dc2626; }
+        button.action:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.22);
+        }
+
+        button.action:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        button.secondary {
+            background: #ffffff;
+            color: var(--text-secondary);
+            border-color: #cbd5e1;
+        }
+
+        button.secondary:hover:not(:disabled) {
+            background: var(--primary-soft);
+            color: var(--primary);
+            border-color: var(--primary-border);
+            box-shadow: none;
+        }
+
+        button.success {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+        }
+
+        button.success:hover:not(:disabled) {
+            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+        }
+
+        button.danger {
+            background: #ffffff;
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        button.danger:hover:not(:disabled) {
+            background: var(--primary);
+            color: #ffffff;
+        }
 
         .badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 4px 10px;
+            padding: 5px 12px;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 600;
+            border: 1px solid transparent;
         }
 
         .badge::before {
@@ -159,18 +269,34 @@
             background: currentColor;
         }
 
-        .badge.connected { background: rgba(34, 197, 94, 0.16); color: var(--success); }
-        .badge.connecting { background: rgba(245, 158, 11, 0.16); color: var(--warning); }
-        .badge.disconnected { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
+        .badge.connected {
+            background: #f0fdf4;
+            color: var(--success);
+            border-color: #bbf7d0;
+        }
+
+        .badge.connecting {
+            background: #fffbeb;
+            color: var(--warning);
+            border-color: #fde68a;
+        }
+
+        .badge.disconnected {
+            background: var(--primary-soft);
+            color: var(--danger);
+            border-color: var(--primary-border);
+        }
 
         .hidden { display: none !important; }
 
         .dsp-hero {
-            background: linear-gradient(135deg, rgba(37, 99, 235, 0.18), rgba(17, 24, 39, 0.96));
+            background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
             border: 2px solid var(--primary);
-            border-radius: 14px;
-            padding: 26px 20px;
+            border-top-width: 6px;
+            border-radius: 16px;
+            padding: 28px 20px;
             text-align: center;
+            box-shadow: var(--shadow-md);
         }
 
         .dsp-hero.pulse {
@@ -178,22 +304,54 @@
         }
 
         @keyframes flashCall {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
-            50% { transform: scale(1.015); box-shadow: 0 0 0 18px rgba(59, 130, 246, 0); }
-            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+            50% { transform: scale(1.015); box-shadow: 0 0 0 18px rgba(220, 38, 38, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        .dsp-label {
+            display: inline-block;
+            background: var(--primary-tint);
+            color: var(--primary-dark);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 4px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--primary-border);
         }
 
         .dsp-ticket {
-            font-size: 3.6rem;
+            font-size: 4rem;
             font-weight: 800;
-            letter-spacing: 3px;
-            margin: 8px 0;
+            letter-spacing: 4px;
+            margin: 10px 0 6px;
+            color: var(--primary);
+            text-shadow: 0 2px 10px rgba(220, 38, 38, 0.14);
         }
 
         .dsp-counter {
             font-size: 1.25rem;
-            color: #93c5fd;
-            font-weight: 600;
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .dsp-meta {
+            display: inline-flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px 14px;
+            margin-top: 12px;
+            padding: 7px 14px;
+            background: #ffffff;
+            border: 1px solid var(--primary-border);
+            border-radius: 10px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        .dsp-meta strong {
+            color: var(--primary-dark);
         }
 
         .helper {
@@ -204,57 +362,76 @@
         .wav-list {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 12px;
+            gap: 7px;
+            margin-top: 14px;
             justify-content: center;
         }
 
         .wav-chip {
             font-family: ui-monospace, Consolas, monospace;
             font-size: 0.78rem;
-            padding: 4px 8px;
+            padding: 5px 10px;
             border-radius: 6px;
-            background: #030712;
-            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-secondary);
+            border: 1px solid var(--primary-border);
+            transition: all 0.15s ease;
         }
 
         .wav-chip.playing {
             background: var(--primary);
-            border-color: #fff;
+            color: #ffffff;
+            border-color: var(--primary-dark);
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
         }
 
         .log-box {
-            background: #030712;
+            background: #f8fafc;
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 12px;
+            border-radius: 10px;
+            padding: 12px 14px;
             height: 230px;
             overflow-y: auto;
             font-family: ui-monospace, Consolas, monospace;
             font-size: 0.8rem;
+            color: var(--text-secondary);
             white-space: pre-wrap;
             word-break: break-word;
         }
 
         .log-entry {
-            padding: 5px 0;
-            border-bottom: 1px dashed #1f2937;
+            padding: 7px 0;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- 1. Chọn vai trò & Trạng thái kết nối -->
+        <!-- Header thương hiệu Đỏ - Trắng -->
+        <header class="brand-header">
+            <div>
+                <h1 class="brand-title">SystemQMS — Đồng bộ Thời gian thực &amp; Âm thanh</h1>
+                <div class="brand-sub">Kiểm thử luồng SignalR (<code>/hubs/qms</code>), gọi số &amp; cấu hình giọng đọc</div>
+            </div>
+            <div class="btn-row">
+                <span id="connBadge" class="badge disconnected">Chưa kết nối</span>
+                <button id="unlockAudioBtn" class="action secondary" type="button">Mở khóa âm thanh</button>
+            </div>
+        </header>
+
+        <!-- 1. Chọn vai trò -->
         <section class="card">
             <div class="role-bar">
                 <div class="tab-group">
                     <button id="modeDisplayBtn" class="tab-btn active" type="button">Vai trò: Màn hình Hiển thị (Nhận gọi số)</button>
                     <button id="modeCallerBtn" class="tab-btn" type="button">Vai trò: Quầy (Gọi số)</button>
                 </div>
-                <div class="btn-row">
-                    <span id="connBadge" class="badge disconnected">Chưa kết nối</span>
-                    <button id="unlockAudioBtn" class="action success" type="button">Mở khóa âm thanh</button>
-                </div>
+                <span id="groupBadge" class="helper">Chưa tham gia nhóm</span>
             </div>
         </section>
 
@@ -262,7 +439,6 @@
         <section class="card">
             <h2>
                 <span>Kết nối SignalR (<code>/hubs/qms</code>)</span>
-                <span id="groupBadge" class="helper">Chưa tham gia nhóm</span>
             </h2>
             <div class="form-grid">
                 <div class="field">
@@ -303,7 +479,7 @@
             </div>
             <button id="callNumberBtn" class="action success" type="button">Gọi số</button>
 
-            <hr style="border-color: var(--border); margin: 18px 0;" />
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 20px 0;" />
             <h2><span>Cấu hình Audio (<code>OnAudioConfigChanged</code>)</span></h2>
             <div class="form-grid">
                 <div class="field">
@@ -329,14 +505,17 @@
 
         <!-- 3B. Giao diện số đang được gọi (Nhận tín hiệu gọi số) -->
         <section id="dspHeroCard" class="dsp-hero">
-            <div class="helper">SỐ ĐANG ĐƯỢC GỌI</div>
+            <div class="dsp-label">SỐ ĐANG ĐƯỢC GỌI</div>
             <div id="dspTicketNumber" class="dsp-ticket">---</div>
             <div id="dspCounterName" class="dsp-counter">Đang chờ tín hiệu gọi số...</div>
-            <div class="helper" style="margin-top:8px;">
-                Mẫu đọc: <strong id="dspTemplateId">-</strong> |
-                Tốc độ: <strong id="dspReadingSpeed">-</strong> |
-                Lặp: <strong id="dspRepeatCount">-</strong> |
-                Trạng thái phát: <strong id="dspAudioState">Chờ</strong>
+            <div class="dsp-meta">
+                <span>Mẫu đọc: <strong id="dspTemplateId">-</strong></span>
+                <span>|</span>
+                <span>Tốc độ: <strong id="dspReadingSpeed">-</strong></span>
+                <span>|</span>
+                <span>Lặp: <strong id="dspRepeatCount">-</strong></span>
+                <span>|</span>
+                <span>Trạng thái phát: <strong id="dspAudioState">Chờ</strong></span>
             </div>
             <div id="dspWavList" class="wav-list"></div>
         </section>
@@ -414,7 +593,7 @@
                 div.className = "log-entry";
                 const time = new Date().toLocaleTimeString("vi-VN", { hour12: false });
                 const body = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
-                div.innerHTML = `<span style="color:#6b7280">[${time}]</span> <strong style="color:${isError ? "#f87171" : "#60a5fa"}">${escapeHtml(tag)}</strong>\n${escapeHtml(body)}`;
+                div.innerHTML = `<span style="color:#64748b">[${time}]</span> <strong style="color:${isError ? "#991b1b" : "#dc2626"}">${escapeHtml(tag)}</strong>\n${escapeHtml(body)}`;
                 logBox.prepend(div);
             }
 

@@ -181,6 +181,7 @@ namespace SystemQMS.Services
                 try
                 {
                     // Tính lại thời gian cho mỗi lần thử
+                    await Task.Delay(5000);
                     var now = DateTimeOffset.UtcNow;
                     var (startOfDay, startOfNextDay) = GetVietnamDayRange();
                     var endOfDay = startOfNextDay.AddTicks(-1);
