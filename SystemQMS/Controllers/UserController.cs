@@ -108,7 +108,7 @@ namespace SystemQMS.Controllers
         }
 
         [HttpDelete("/api/v1/users")]
-        public async Task<IActionResult> DeleteUsers([FromBody] List<int> ids)
+        public async Task<IActionResult> DeleteUsers([FromBody] DeleteUserDto ids)
         {
             if (!User.TryGetUnitId(out var unitId))
                 return Unauthorized(new { message = "Không tìm thấy UnitId trong token." });
@@ -116,7 +116,7 @@ namespace SystemQMS.Controllers
             try
             {
                 await _userSvc.DeleteUsersAsync(ids, unitId);
-                return Ok(new { message = "Xóa tài khoản thành công." });
+                return Ok(new { message = "Delete successful." });
             }
             catch (KeyNotFoundException ex)
             {

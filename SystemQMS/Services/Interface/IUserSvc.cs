@@ -18,7 +18,7 @@ namespace SystemQMS.Services.Interface
         Task<UserItemDto> CreateUserAsync(CreateUserDto dto, int unitId);
         Task<UserItemDto> UpdateUserAccountAsync(int id, UpdateUserDto dto, int unitId);
         Task ChangePasswordAsync(int id, ChangeUserPasswordDto dto, int unitId);
-        Task DeleteUsersAsync(List<int> ids, int unitId);
+        Task DeleteUsersAsync(DeleteUserDto ids, int unitId);
 
     }
 }

@@ -277,12 +277,12 @@ namespace SystemQMS.Services
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteUsersAsync(List<int> ids, int unitId)
+        public async Task DeleteUsersAsync(DeleteUserDto ids, int unitId)
         {
-            if (ids == null || ids.Count == 0)
+            if (ids == null || ids.UserIds.Count == 0)
                 throw new InvalidOperationException("Vui lòng chọn ít nhất một tài khoản để xóa.");
 
-            var distinctIds = ids.Distinct().ToList();
+            var distinctIds = ids.UserIds.Distinct().ToList();
             var users = await _context.Users
                 .Where(u => distinctIds.Contains(u.UserId) && u.UnitId == unitId)
                 .ToListAsync();
