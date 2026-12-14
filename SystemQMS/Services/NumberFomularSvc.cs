@@ -141,24 +141,24 @@ namespace SystemQMS.Services
             UpdateTicketRulesRequestDto request)
         {
             if (!ValidPrefixModes.Contains(request.prefixMode))
-                throw new ArgumentException("Kiểu tiền tố không hợp lệ.");
+                throw new ArgumentException("Invalid prefix type.");
 
             if (!ValidRangeModes.Contains(request.rangeMode))
-                throw new ArgumentException("Chế độ dãy số không hợp lệ.");
+                throw new ArgumentException("Invalid range mode.");
 
             if (request.customPrefix?.Length > 20)
-                throw new ArgumentException("Tiền tố tùy chỉnh tối đa 20 ký tự.");
+                throw new ArgumentException("Custom prefix can be at most 20 characters.");
 
             if (request.prefixMode == "custom" &&
                 string.IsNullOrWhiteSpace(request.customPrefix))
             {
                 throw new ArgumentException(
-                    "Vui lòng nhập tiền tố tùy chỉnh."
+                    "Please enter a custom prefix."
                 );
             }
 
             if (request.rules == null || request.rules.Count == 0)
-                throw new ArgumentException("Danh sách cấu hình không được để trống.");
+                throw new ArgumentException("The configuration list cannot be left empty.");
 
             if (request.rules.Any(x =>
                 x.startNumber < 0 ||
@@ -166,16 +166,16 @@ namespace SystemQMS.Services
                 x.startNumber > x.endNumber ||
                 x.endNumber > 999999))
             {
-                throw new ArgumentException("Dãy số cấu hình không hợp lệ.");
+                throw new ArgumentException("The configuration range is invalid.");
             }
 
             if (request.rules.Any(x => x.prefix?.Length > 20))
-                throw new ArgumentException("Tiền tố dịch vụ tối đa 20 ký tự.");
+                throw new ArgumentException("Custom prefix can be at most 20 characters.");
 
             if (request.rules.Select(x => x.serviceId).Distinct().Count()
                 != request.rules.Count)
             {
-                throw new ArgumentException("Một dịch vụ không được cấu hình nhiều lần.");
+                throw new ArgumentException("A service cannot be configured multiple times.");
             }
 
             await using var transaction =
@@ -192,7 +192,7 @@ namespace SystemQMS.Services
             if (!serviceIds.SetEquals(requestIds))
             {
                 throw new ArgumentException(
-                    "Danh sách cấu hình không khớp với danh sách dịch vụ của đơn vị."
+                    "The configuration list does not match the list of services of the unit."
                 );
             }
 
@@ -208,7 +208,7 @@ namespace SystemQMS.Services
                     if (sortedRules[i].startNumber <= sortedRules[i - 1].endNumber)
                     {
                         throw new ArgumentException(
-                            "Dãy số cấp của các dịch vụ không được trùng nhau."
+                            "The service tier sequences must not overlap.."
                         );
                     }
                 }
@@ -238,7 +238,7 @@ namespace SystemQMS.Services
             if (formulaByService.Count != services.Count)
             {
                 throw new InvalidOperationException(
-                    "Một số dịch vụ chưa có cấu hình số. Vui lòng tải lại trang."
+                    "Some services do not yet have a numerical configuration. Please reload the page."
                 );
             }
 

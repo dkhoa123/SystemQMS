@@ -31,7 +31,7 @@ namespace SystemQMS.Services
         {
             var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null || counter.Status == CounterStatus.Closed)
-                return (false, "Quầy đang ở trạng thái đóng (Closed), không thể gọi số.", null);
+                return (false, "Counter is closed, not available for calling tickets.", null);
 
             // Bốc vé: Waiting, né TransferPending, ưu tiên vé isPriority lên trước
             var ticket = await _context.Tickets
@@ -44,11 +44,11 @@ namespace SystemQMS.Services
                 .FirstOrDefaultAsync();
 
             if (ticket == null)
-                return (false, "Hiện không còn số thứ tự nào đang chờ tại quầy này.", null);
+                return (false, "There are currently no more queue numbers waiting at this counter.", null);
 
             bool inWorkingHours = await _scheduleSvc.IsWithinOperatingHoursAsync(ticket.ServiceId, unitId);
             if (!inWorkingHours)
-                return (false, "Dịch vụ của vé này hiện đã ngoài khung giờ tiếp nhận phục vụ.", null);
+                return (false, "The service of this ticket is currently outside the operating hours.", null);
 
             ticket.Status = StickerStatus.Processing;
             ticket.Stage = StickerStage.Processing;
@@ -74,7 +74,7 @@ namespace SystemQMS.Services
             response.audioTemplateId = audioEvent.TemplateId;
             response.audioSequence = audioEvent.AudioFiles;
 
-            return (true, $"Đang gọi số phiếu {ticket.SttId}.", response);
+            return (true, $"Calling ticket {ticket.SttId}.", response);
         }
 
         // OPR-03 & OPR-08: GỌI NHIỀU SỐ CÙNG LÚC (Lấy batch từ cấu hình, mặc định 6)
@@ -83,7 +83,7 @@ namespace SystemQMS.Services
         {
             var counter = await _context.Counters.FirstOrDefaultAsync(c => c.Id == counterId && c.UnitId == unitId);
             if (counter == null || counter.Status == CounterStatus.Closed)
-                return (false, "Quầy đang đóng, không thể gọi số.", new List<TicketOperationResponseDto>());
+                return (false, "Counter is closed, not available for calling tickets.", new List<TicketOperationResponseDto>());
 
             int batchSize = _configuration.GetValue<int>("CounterOpSettings:MaxCallBatch", 6);
 
@@ -98,7 +98,7 @@ namespace SystemQMS.Services
                 .ToListAsync();
 
             if (!tickets.Any())
-                return (false, "Không có vé nào đang chờ tiếp nhận.", new List<TicketOperationResponseDto>());
+                return (false, "Not enough tickets available for calling.", new List<TicketOperationResponseDto>());
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -134,7 +134,7 @@ namespace SystemQMS.Services
                     response.Add(mapped);
                 }
 
-                return (true, $"Đã gọi thành công {tickets.Count} số tiếp theo.", response);
+                return (true, $"Called {tickets.Count} tickets successfully.", response);
             }
             catch (Exception ex)
             {
@@ -148,17 +148,17 @@ namespace SystemQMS.Services
         public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> CompleteTicketAsync(int counterId, string sttId, int userId, int unitId)
         {
             var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
-            if (ticket == null) return (false, "Không tìm thấy vé tại quầy này.", null);
+            if (ticket == null) return (false, "Ticket not found in the specified counter.", null);
 
             // Chặn hoàn thành nếu vé đang trong tiến trình chuyển giao
             if (ticket.Stage == StickerStage.TransferPending)
-                return (false, "Vé đang trong tiến trình chờ chuyển quầy (TransferPending), không thể hoàn thành!", null);
+                return (false, "Ticket is in the process of transferring, cannot complete.", null);
 
             if (ticket.Status != StickerStatus.Processing)
-                return (false, "Chỉ có thể hoàn thành vé đang được xử lý.", null);
+                return (false, "Only tickets in the processing status can be completed.", null);
 
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId && u.UnitId == unitId);
-            if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
+            if (user == null) return (false, "User not found in the specified unit.", null);
 
             ticket.Status = StickerStatus.Completed;
             ticket.Stage = "ACCEPTED";
@@ -193,7 +193,7 @@ namespace SystemQMS.Services
                 ticketNumber = ticket.TicketNumber,
                 status = ticket.Status
             });
-            return (true, $"Đã hoàn thành phục vụ phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
+            return (true, $"ticket successfully completed: {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
         }
 
 
@@ -202,17 +202,17 @@ namespace SystemQMS.Services
         public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> SkipTicketAsync(int counterId, string sttId, int userId, SkipTicketRequestDto? dto, int unitId)
         {
             var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
-            if (ticket == null) return (false, "Không tìm thấy vé tại quầy này.", null);
+            if (ticket == null) return (false, "Cannot find the ticket in the specified counter.", null);
 
             // Chặn bỏ qua nếu vé đang chờ phản hồi chuyển giao
             if (ticket.Stage == StickerStage.TransferPending)
-                return (false, "Vé đang chờ quầy khác phản hồi chuyển giao, không thể đánh dấu vắng mặt!", null);
+                return (false, "Ticket is in the process of transferring, cannot mark as absent.", null);
 
             if (ticket.Status != StickerStatus.Processing)
-                return (false, "Chỉ có thể bỏ qua vé đang được xử lý.", null);
+                return (false, "Only tickets in the processing status can be skipped.", null);
 
             var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId && u.UnitId == unitId);
-            if (user == null) return (false, "Không tìm thấy nhân viên thực hiện thao tác.", null);
+            if (user == null) return (false, "User not found in the specified unit.", null);
 
             ticket.Status = "WAITING";
             ticket.Stage = "ASSIGNED";
@@ -239,7 +239,7 @@ namespace SystemQMS.Services
                 ticketNumber = ticket.TicketNumber,
                 status = ticket.Status
             });
-            return (true, $"Đã ghi nhận khách vắng mặt cho phiếu {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
+            return (true, $"Successfully recorded absent customer for ticket {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
         }
 
         private static Ticket CreateHistoryRecord(Tickets ticket, string result, string? staffName)
@@ -262,13 +262,13 @@ namespace SystemQMS.Services
         public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> RecallTicketAsync(int counterId, string sttId, int userId, int unitId)
         {
             var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
-            if (ticket == null) return (false, "Không tìm thấy vé tại quầy này.", null);
+            if (ticket == null) return (false, "Cannot find the ticket in the specified counter.", null);
 
             if (ticket.Stage == StickerStage.TransferPending)
-                return (false, "Không thể gọi lại vé đang trong trạng thái chuyển quầy.", null);
+                return (false, "Cannot recall a ticket that is in the process of transferring.", null);
 
             if (ticket.Status != StickerStatus.Processing && ticket.Status != StickerStatus.Absent)
-                return (false, "Chỉ được phép gọi lại vé đang xử lý (Processing) hoặc vé vừa bị bỏ qua (Absent).", null);
+                return (false, "Only tickets in the processing status or recently absent can be recalled.", null);
 
             ticket.Status = StickerStatus.Processing;
             ticket.Stage = StickerStage.Processing;
@@ -298,7 +298,7 @@ namespace SystemQMS.Services
                 response.audioSequence = audioEvent.AudioFiles;
             }
 
-            return (true, $"Đang gọi lại số phiếu {ticket.SttId}.", response);
+            return (true, $"Successfully recalled ticket {ticket.SttId}.", response);
         }
 
         // Helper Map Entity sang DTO

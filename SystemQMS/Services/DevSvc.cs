@@ -78,7 +78,7 @@ namespace SystemQMS.Services
                     .Where(s => s.UnitId == unitId && device.serviceIds.Contains(s.ServiceId))
                     .ToList();
                 if (service.Count != device.serviceIds.Distinct().Count())
-                    throw new Exception("Một hoặc nhiều dịch vụ không tồn tại trong đơn vị.");
+                    throw new Exception("One or more services do not exist within the unit.");
                 // Chỉ thêm những dịch vụ chưa được gán
                 var existingIds = dev.Services
                     .Select(s => s.ServiceId)
@@ -154,7 +154,7 @@ namespace SystemQMS.Services
                     .ToList();
 
                 if (currentServiceIds.Count + servicesToAdd.Count != requestedServiceIds.Count)
-                    throw new InvalidOperationException("Một hoặc nhiều dịch vụ không tồn tại trong đơn vị.");
+                    throw new InvalidOperationException("One or more services do not exist within the unit.");
 
                 // 6. Thêm dịch vụ mới vào thiết bị
                 foreach (var service in servicesToAdd)
@@ -181,7 +181,7 @@ namespace SystemQMS.Services
             }
             try
             {
-                dev.StatusActive = "Không khả dụng";
+                dev.StatusActive = "UNAVAILABLE";
                 dev.Show = false;
                 _context.SaveChanges();
                 return dev;
@@ -290,19 +290,19 @@ namespace SystemQMS.Services
                 string.IsNullOrEmpty(dto.password) ||
                 string.IsNullOrWhiteSpace(dto.deviceId))
             {
-                throw new Exception("Vui lòng nhập đầy đủ tài khoản, mật khẩu và mã thiết bị.");
+                throw new Exception("Please enter your account, password, and device code.");
             }
 
             var user = await _context.Users.FirstOrDefaultAsync(x => x.Username == dto.userName.Trim());
             if (user == null || !user.IsActive || string.IsNullOrEmpty(user.Password))
             {
-                throw new UnauthorizedAccessException("Tài khoản hoặc mật khẩu không chính xác.");
+                throw new UnauthorizedAccessException("Invalid account or password.");
             }
 
             var verifyResult = _passwordHasher.VerifyHashedPassword(user, user.Password, dto.password);
             if (verifyResult == PasswordVerificationResult.Failed)
             {
-                throw new UnauthorizedAccessException("Tài khoản hoặc mật khẩu không chính xác.");
+                throw new UnauthorizedAccessException("Invalid account or password.");
             }
 
             return await GenerateLoginCode(dto.deviceId.Trim(), user.UnitId, user.UserId);
@@ -323,7 +323,7 @@ namespace SystemQMS.Services
             var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
             if (user == null || string.IsNullOrWhiteSpace(user.Email))
             {
-                throw new Exception("Tài khoản chưa cấu hình Email để nhận mã OTP.");
+                throw new Exception("Account not configured with Email to receive OTP code.");
             }
 
             var code = await SetLoginCode(device, TimeSpan.FromMinutes(5));
@@ -348,7 +348,7 @@ namespace SystemQMS.Services
 
             return new
             {
-                message = "Đã gửi mã OTP đăng nhập thiết bị về email của bạn.",
+                message = "An OTP for device login has been sent to your email.",
                 deviceId = device.DeviceId,
                 maskedEmail = MaskEmail(user.Email),
                 expiresInSeconds = 300
@@ -359,11 +359,11 @@ namespace SystemQMS.Services
         {
             var device = await _context.Devices.FirstOrDefaultAsync(d => d.DeviceId == deviceId);
             if (device == null)
-                throw new KeyNotFoundException("Không tìm thấy thiết bị.");
+                throw new KeyNotFoundException("Device not found.");
             if (!string.Equals(device.DeviceType, "KIOSK", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Thiết bị không phải kiosk.");
+                throw new InvalidOperationException("Device is not a kiosk.");
             if (device.StatusActive != "AVAILABLE")
-                throw new InvalidOperationException("Thiết bị không khả dụng.");
+                throw new InvalidOperationException("Device is not available.");
 
             return await SetLoginCode(device, TimeSpan.FromSeconds(60));
         }
@@ -385,7 +385,7 @@ namespace SystemQMS.Services
             if (device == null ||
                 !string.Equals(device.DeviceType, "KIOSK", StringComparison.OrdinalIgnoreCase) ||
                 device.StatusActive != "AVAILABLE")
-                throw new KeyNotFoundException("Không tìm thấy thiết bị khả dụng.");
+                throw new KeyNotFoundException("Not a valid kiosk device.");
 
             var now = DateTime.UtcNow;
             var confirmed = string.IsNullOrEmpty(device.LoginCodeHash) &&
@@ -405,7 +405,7 @@ namespace SystemQMS.Services
                     Convert.FromHexString(device.LoginCodeHash),
                     Convert.FromHexString(submittedHash));
                 if (!codeMatches)
-                    throw new InvalidOperationException("Mã đăng nhập không hợp lệ.");
+                    throw new InvalidOperationException("Invalid login code.");
                 return (false, false);
             }
 
@@ -444,11 +444,11 @@ namespace SystemQMS.Services
                     device.LoginCodeExpiresAt = null;
                     await _context.SaveChangesAsync();
                     _cache.Remove(attemptKey);
-                    throw new Exception("Bạn đã nhập sai OTP quá 5 lần. Mã đã bị hủy, vui lòng tạo mã mới.");
+                    throw new Exception("You have entered the wrong OTP more than 5 times. The code has been canceled, please create a new code.");
                 }
 
                 _cache.Set(attemptKey, attempts, TimeSpan.FromMinutes(5));
-                throw new Exception($"Mã OTP không chính xác (còn {MaxOtpAttempts - attempts} lần thử).");
+                throw new Exception($"OTP is invalid (you have {MaxOtpAttempts - attempts} attempts left).");
             }
 
             device.LoginCodeHash = null;
