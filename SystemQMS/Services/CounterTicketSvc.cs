@@ -70,7 +70,7 @@ namespace SystemQMS.Services
             var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(counter, ticket.TicketNumber);
             await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "OnCallNumberAudio", audioEvent);
 
-            var response = MapToDto(ticket, counter.CounterName, null);
+            var response = MapToDto(ticket, counter.CounterName, null, null);
             response.audioTemplateId = audioEvent.TemplateId;
             response.audioSequence = audioEvent.AudioFiles;
 
@@ -125,7 +125,7 @@ namespace SystemQMS.Services
                 var response = new List<TicketOperationResponseDto>();
                 foreach (var t in tickets)
                 {
-                    var mapped = MapToDto(t, counter.CounterName, null);
+                    var mapped = MapToDto(t, counter.CounterName, null, null);
                     var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(counter, t.TicketNumber);
                     await QmsHub.SendToUnitAndCounterAsync(_hubContext, unitId, counterId, "OnCallNumberAudio", audioEvent);
 
@@ -147,7 +147,7 @@ namespace SystemQMS.Services
 
         public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> CompleteTicketAsync(int counterId, string sttId, int userId, int unitId)
         {
-            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
+            var ticket = await _context.Tickets.Include(t => t.Service).FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
             if (ticket == null) return (false, "Ticket not found in the specified counter.", null);
 
             // Chặn hoàn thành nếu vé đang trong tiến trình chuyển giao
@@ -193,7 +193,7 @@ namespace SystemQMS.Services
                 ticketNumber = ticket.TicketNumber,
                 status = ticket.Status
             });
-            return (true, $"ticket successfully completed: {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
+            return (true, $"ticket successfully completed: {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, user.Name, ticket.Service?.ServiceName));
         }
 
 
@@ -239,7 +239,7 @@ namespace SystemQMS.Services
                 ticketNumber = ticket.TicketNumber,
                 status = ticket.Status
             });
-            return (true, $"Successfully recorded absent customer for ticket {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null));
+            return (true, $"Successfully recorded absent customer for ticket {ticket.SttId}.", MapToDto(ticket, counter?.CounterName, null, null));
         }
 
         private static Ticket CreateHistoryRecord(Tickets ticket, string result, string? staffName)
@@ -261,7 +261,7 @@ namespace SystemQMS.Services
 
         public async Task<(bool Success, string Message, TicketOperationResponseDto? Data)> RecallTicketAsync(int counterId, string sttId, int userId, int unitId)
         {
-            var ticket = await _context.Tickets.FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
+            var ticket = await _context.Tickets.Include(t => t.Service).FirstOrDefaultAsync(s => s.SttId == sttId && s.CounterId == counterId && s.UnitId == unitId);
             if (ticket == null) return (false, "Cannot find the ticket in the specified counter.", null);
 
             if (ticket.Stage == StickerStage.TransferPending)
@@ -288,7 +288,7 @@ namespace SystemQMS.Services
                 status = ticket.Status
             });
 
-            var response = MapToDto(ticket, counter?.CounterName, null);
+            var response = MapToDto(ticket, counter?.CounterName, null, ticket.Service?.ServiceName);
             if (counter != null)
             {
                 var audioEvent = await _audioMappingSvc.BuildAudioCallEventAsync(counter, ticket.TicketNumber);
@@ -302,13 +302,14 @@ namespace SystemQMS.Services
         }
 
         // Helper Map Entity sang DTO
-        private static TicketOperationResponseDto MapToDto(Tickets ticket, string? counterName, string? staffName)
+        private static TicketOperationResponseDto MapToDto(Tickets ticket, string? counterName, string? staffName, string? serviceName)
         {
             return new TicketOperationResponseDto
             {
                 sttId = ticket.SttId,
                 ticketNumber = ticket.TicketNumber,
                 serviceId = ticket.ServiceId,
+                serviceName = serviceName,
                 counterId = ticket.CounterId,
                 counterName = counterName ?? string.Empty,
                 userId = ticket.UserId,
